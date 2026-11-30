@@ -5150,11 +5150,25 @@ setTimeout(pingUsers, 4000);
 setTimeout(countOpen, 2500);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (applyFreezes()) { freezeNotice(); render(); } countOpen(); } });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-const hadSW = !!navigator.serviceWorker.controller, swT0 = Date.now();
-navigator.serviceWorker.addEventListener('controllerchange', () => {
-if (!hadSW || Date.now() - swT0 > 20000) return;
-try { if (sessionStorage.getItem('pm.swReload')) return; sessionStorage.setItem('pm.swReload', '1'); } catch (e) { return; }
+let swCtrl = navigator.serviceWorker.controller, swOpen = Date.now(), swPending = false, swCheck = Date.now();
+const swBusy = () => sheetLock || Run.on;
+const swReload = () => {
+try { if (Date.now() - (+sessionStorage.getItem('pm.swReload') || 0) < 30000) return; sessionStorage.setItem('pm.swReload', String(Date.now())); } catch (e) {  }
+try { save(); } catch (e) {  }
 location.reload();
+};
+navigator.serviceWorker.addEventListener('controllerchange', () => {
+const first = !swCtrl; swCtrl = navigator.serviceWorker.controller;
+if (first) return;
+if (!document.hidden && !swBusy() && Date.now() - swOpen < 20000) swReload(); else swPending = true;
+});
+document.addEventListener('visibilitychange', () => {
+if (document.hidden) return;
+swOpen = Date.now();
+if (swPending && !swBusy()) { swReload(); return; }
+if (Date.now() - swCheck < 30000) return;
+swCheck = Date.now();
+navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {  });
 });
 navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {  });
 }
