@@ -4,7 +4,7 @@
 const APP = 'PeakMind';
 const KEY = 'peakmind.v1';
 const OLD_KEY = 'peakwinner.v1';
-const VERSION = '1.7.0';
+const VERSION = '1.8.0';
 const OFFICIAL_URL = 'https://peakwinner93.github.io/app/';
 (() => {
 if (!OFFICIAL_URL || location.protocol === 'file:') return;
@@ -122,7 +122,10 @@ fr: {
 'st.set.ph': 'ex. 8450', 'st.save': 'Enregistrer', 'st.km': '≈ {n} km', 'st.streak': '{n} j d\'objectif tenu', 'st.week': 'Tes 7 derniers jours',
 'st.reached': '👟 Objectif de pas atteint !', 'st.best': 'record : {n} pas',
 'ped.title': 'Compteur de pas', 'ped.start': 'Démarrer le compteur', 'ped.stop': 'Arrêter', 'ped.session': 'pas pendant cette session', 'ped.today': '{n} / {goal} pas aujourd\'hui',
-'ped.hint': 'Le compteur utilise le capteur de mouvement du téléphone. Garde l\'appli ouverte, en main ou en poche : l\'écran reste allumé pendant le comptage.',
+'ped.hint': 'Le compteur utilise le capteur de mouvement du téléphone. Il continue quand tu fermes cette fenêtre ou changes d\'onglet, et repart tout seul quand tu rouvres l\'appli. Appli fermée ou écran éteint, le téléphone met le capteur en pause : recopie alors le total de ton appli Santé.',
+'ped.pill': '{n} pas · compteur actif', 'ped.pill.off': 'Compteur en pause · touche pour reprendre', 'ped.bg': '👟 Le compteur continue. Touche la pastille en bas pour l\'arrêter.',
+'ped.gap.t': 'Appli fermée pendant {d}', 'ped.gap.d': 'Pendant ce temps, ton téléphone a mis le capteur en pause : ces pas-là n\'ont pas été comptés ici. Ton téléphone, lui, les a comptés : recopie le total de ton appli Santé pour ne rien perdre.',
+'ped.gap.ok': 'Continuer', 'ped.gap.toast': '👟 Appli fermée un moment : recopie le total de ton appli Santé (bouton « Saisir le total »).',
 'ped.on': 'Compteur en marche : marche normalement.', 'ped.nosensor': 'Aucun capteur de mouvement détecté. Essaie sur ton téléphone.',
 'ped.denied': 'Accès aux capteurs refusé. Tu peux l\'autoriser dans les réglages du navigateur.', 'ped.done': '{n} pas comptés',
 'run.title': 'Course GPS', 'run.start': 'Lancer une course', 'run.go': 'Démarrer', 'run.pause': 'Pause', 'run.resume': 'Reprendre', 'run.finish': 'Terminer',
@@ -239,7 +242,10 @@ en: {
 'st.set.ph': 'e.g. 8450', 'st.save': 'Save', 'st.km': '≈ {n} km', 'st.streak': '{n}-day goal streak', 'st.week': 'Your last 7 days',
 'st.reached': '👟 Step goal reached!', 'st.best': 'best: {n} steps',
 'ped.title': 'Step counter', 'ped.start': 'Start counting', 'ped.stop': 'Stop', 'ped.session': 'steps this session', 'ped.today': '{n} / {goal} steps today',
-'ped.hint': 'The counter uses your phone\'s motion sensor. Keep the app open, in your hand or pocket: the screen stays on while counting.',
+'ped.hint': 'The counter uses your phone\'s motion sensor. It keeps going when you close this window or switch tabs, and restarts by itself when you reopen the app. With the app closed or the screen off, the phone pauses the sensor: then copy the total from your health app.',
+'ped.pill': '{n} steps · counter on', 'ped.pill.off': 'Counter paused · tap to resume', 'ped.bg': '👟 The counter keeps going. Tap the pill at the bottom to stop it.',
+'ped.gap.t': 'App closed for {d}', 'ped.gap.d': 'Meanwhile, your phone paused the sensor: those steps weren\'t counted here. Your phone counted them though: copy the total from your health app so you lose nothing.',
+'ped.gap.ok': 'Continue', 'ped.gap.toast': '👟 App closed for a while: copy the total from your health app (“Enter total” button).',
 'ped.on': 'Counter running: just walk normally.', 'ped.nosensor': 'No motion sensor found. Try on your phone.',
 'ped.denied': 'Sensor access denied. You can allow it in your browser settings.', 'ped.done': '{n} steps counted',
 'run.title': 'GPS run', 'run.start': 'Start a run', 'run.go': 'Start', 'run.pause': 'Pause', 'run.resume': 'Resume', 'run.finish': 'Finish',
@@ -683,6 +689,8 @@ document.querySelector('meta[name="theme-color"]').content = th.bg;
 }
 function render() {
 document.documentElement.lang = S.lang;
+try { rivalCheck(); } catch (e) {  }
+try { pedPill(); } catch (e) {  }
 applyTheme();
 if (S.tab === 'badges') S.tab = 'profile';
 $('#langBtn').textContent = S.lang.toUpperCase();
@@ -694,7 +702,7 @@ const sb = $('#setBtn'); sb.setAttribute('aria-label', t('tab.settings')); if (S
 questsTick();
 const changed = shownTab !== S.tab, dir = shownTab ? Math.sign(TAB_ORDER.indexOf(S.tab) - TAB_ORDER.indexOf(shownTab)) : 0;
 ({ today: renderToday, goals: renderGoals, loot: renderLoot, league: renderLeague, profile: renderProfile, settings: renderSettings }[S.tab] || renderToday)();
-const lb = $('#lootTab'); if (lb) { const n = S.onboarded ? loot().n : 0; lb.setAttribute('aria-label', t('lt.title') + (n ? ' · ' + n : '')); const bd = lb.querySelector('.loot-badge'); bd.hidden = !n; bd.textContent = n > 9 ? '9+' : n; }
+const lb = $('#lootTab'); if (lb) { const n = lootCount(); lb.setAttribute('aria-label', t('lt.title') + (n ? ' · ' + n : '')); const bd = lb.querySelector('.loot-badge'); bd.hidden = !n; bd.textContent = n > 9 ? '9+' : n; }
 if (changed && S.onboarded) animateView(dir);
 shownTab = S.tab;
 }
@@ -707,12 +715,15 @@ view.classList.add('tab-in');
 clearTimeout(animTimer); animTimer = setTimeout(() => view.classList.remove('tab-in'), 1100);
 }
 const AVATARS = ['initials', 'peak', 'target', 'bolt', 'flame', 'shield', 'crown', 'compass', 'dumbbell', 'diamond', 'trend', 'book', 'summit', 'star',
-'rocket', 'heart', 'moon', 'kettlebell', 'sword', 'wave', 'leaf', 'controller', 'headphones', 'planet', 'atom', 'infinity'];
+'rocket', 'heart', 'moon', 'kettlebell', 'sword', 'wave', 'leaf', 'controller', 'headphones', 'planet', 'atom', 'infinity',
+'eye', 'gate', 'wings', 'nova'];
+const AV_LOOT = [{ id: 'eye', loot: 'av_eye' }, { id: 'gate', loot: 'av_gate' }, { id: 'wings', loot: 'av_wings' }, { id: 'nova', loot: 'av_nova' }];
 const AV_BG = [['#141f3d', '#3a7bff'], ['#0a1f3a', '#16a6e0'], ['#33091a', '#e8365f'], ['#2b1c00', '#f2b10a'], ['#381005', '#ff6b2c'], ['#04261f', '#14c49e'],
 ['#2c1f00', '#e6b52c'], ['#03243a', '#25bdf0'], ['#141924', '#7c8bab'], ['#170f3b', '#8f6bff'], ['#04281a', '#2ed37c'], ['#280c33', '#c45ce0'],
 ['#05213a', '#5adbff'], ['#2a1800', '#ffc94a'],
 ['#1a0b33', '#7b5cff'], ['#33061a', '#ff4f7b'], ['#0b1233', '#6f8cff'], ['#1c1c1c', '#9aa3b2'], ['#2a0a0a', '#ff5a3c'], ['#032433', '#2bc4f0'],
-['#0a2410', '#5fd08a'], ['#1d0833', '#d45cff'], ['#06202a', '#4de1ff'], ['#2a1405', '#ff9f43'], ['#04201f', '#3fe0c0'], ['#2a2104', '#ffd36b']];
+['#0a2410', '#5fd08a'], ['#1d0833', '#d45cff'], ['#06202a', '#4de1ff'], ['#2a1405', '#ff9f43'], ['#04201f', '#3fe0c0'], ['#2a2104', '#ffd36b'],
+['#021826', '#00d9ff'], ['#0b0833', '#7b5cff'], ['#141a2a', '#dfe8ff'], ['#2a1600', '#ffcf4a']];
 const AV_SVG = {
 peak: '<path class="f" d="M2.8 19.5l6.4-10.8 4 6.2 2.2-3.2 5.8 7.8z"/><path d="M9.2 8.7V3.6l4.2 1.7-4.2 1.7"/>',
 target: '<circle class="f" cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="4.8"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><path d="M12 3.4V1.6M12 22.4v-1.8M3.4 12H1.6M22.4 12h-1.8"/>',
@@ -738,7 +749,11 @@ controller: '<path class="f" d="M7.4 7.6h9.2a4.4 4.4 0 0 1 4.3 3.6l.9 5.2a2.6 2.
 headphones: '<path d="M4.4 15.6v-3.4a7.6 7.6 0 0 1 15.2 0v3.4"/><rect class="f" x="3.4" y="13.6" width="4.4" height="7" rx="1.6"/><rect class="f" x="16.2" y="13.6" width="4.4" height="7" rx="1.6"/>',
 planet: '<circle class="f" cx="12" cy="12" r="6.4"/><path d="M5.2 14.6c-2.4 1.8-3.4 3.4-2.8 4.3 1.1 1.6 7-.6 12.5-4.6S23 5.6 21.6 4.5c-.7-.6-2.4-.1-4.4 1.1"/>',
 atom: '<circle cx="12" cy="12" r="1.6" fill="currentColor"/><ellipse class="f" cx="12" cy="12" rx="9.4" ry="3.8"/><ellipse cx="12" cy="12" rx="9.4" ry="3.8" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9.4" ry="3.8" transform="rotate(120 12 12)"/>',
-infinity: '<path class="f" d="M12 12c-2.2-2.7-3.9-4-5.9-4a4 4 0 0 0 0 8c2 0 3.7-1.3 5.9-4zm0 0c2.2 2.7 3.9 4 5.9 4a4 4 0 0 0 0-8c-2 0-3.7 1.3-5.9 4z"/>'
+infinity: '<path class="f" d="M12 12c-2.2-2.7-3.9-4-5.9-4a4 4 0 0 0 0 8c2 0 3.7-1.3 5.9-4zm0 0c2.2 2.7 3.9 4 5.9 4a4 4 0 0 0 0-8c-2 0-3.7 1.3-5.9 4z"/>',
+eye: '<path class="f" d="M1.8 12.4s3.8-6.6 10.2-6.6 10.2 6.6 10.2 6.6-3.8 6.6-10.2 6.6S1.8 12.4 1.8 12.4z"/><circle cx="12" cy="12.4" r="3.4"/><circle cx="12" cy="12.4" r="1.2" fill="currentColor"/><path d="M12 1.8v2M5 3.9l1.2 1.5M19 3.9l-1.2 1.5"/>',
+gate: '<ellipse class="f" cx="12" cy="11.6" rx="6.6" ry="8.8"/><ellipse cx="12" cy="11.6" rx="3.6" ry="5.4"/><path d="M12 9v5.2M2.6 21.6h18.8M4.6 4.6l1.4 1.2M19.4 4.6L18 5.8"/>',
+wings: '<path class="f" d="M12 9.6C9.6 6.1 6 4.5 2.6 4.7c.6 3.4 2 6.4 4.2 8.2-1.4.4-2.6.4-3.8.2 1.8 2.6 4.6 3.8 7.6 3.4L12 20.2l1.4-3.7c3 .4 5.8-.8 7.6-3.4-1.2.2-2.4.2-3.8-.2 2.2-1.8 3.6-4.8 4.2-8.2-3.4-.2-7 1.4-9.4 4.9z"/><path d="M12 9.6v10.6"/>',
+nova: '<circle class="f" cx="12" cy="12" r="4.4"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><path d="M12 1.6v4M12 18.4v4M1.6 12h4M18.4 12h4M4.7 4.7l2.8 2.8M16.5 16.5l2.8 2.8M19.3 4.7l-2.8 2.8M7.5 16.5l-2.8 2.8"/>'
 };
 const EMO_SVG = {
 '❄️': '<path d="M12 2.5v19M3.8 7.25l16.4 9.5M3.8 16.75l16.4-9.5"/><path d="M9.4 4.3L12 6.6l2.6-2.3M9.4 19.7L12 17.4l2.6 2.3M4.6 10.4l3.2-1 .7-3.4M19.4 13.6l-3.2 1-.7 3.4M4.6 13.6l3.2 1 .7 3.4M19.4 10.4l-3.2-1-.7-3.4"/>',
@@ -1003,7 +1018,7 @@ body.innerHTML = step(2, `<h2>${esc(t('w.avatar.t'))}</h2><p class="lead">${esc(
         <button type="button" class="btn ghost-light w-photo-btn" id="wPhotoBtn">${esc(t(W.photo ? 'w.photo.change' : 'w.photo'))}</button>
         <input type="file" id="wPhoto" accept="image/*" hidden><p class="w-err" id="wPhotoErr" role="alert"></p>
         <span class="w-or">${esc(t('w.or'))}</span>
-        <div class="w-avatars" role="group" aria-label="${esc(t('w.avatar.t'))}">${byLvl('avatar', AVATARS).map(a => { const need = reqLevel('avatar', a), ok = isUnlocked('avatar', a, lvlNow);
+        <div class="w-avatars" role="group" aria-label="${esc(t('w.avatar.t'))}">${byLvl('avatar', AVATARS.filter(a => !special('avatar', a))).map(a => { const need = reqLevel('avatar', a), ok = isUnlocked('avatar', a, lvlNow);
 return `<button type="button" class="w-av${ok ? '' : ' locked'}" data-av="${a}" aria-label="${esc(t('av.' + a))}${ok ? '' : ' · ' + esc(t('rw.locked', { n: need }))}" aria-disabled="${!ok}" aria-pressed="${ok && !W.photo && a === W.avatar}" style="background:${avatarBg(a)}">${avatarInner(a, W.name)}${ok ? '' : `<span class="lock">${esc(t('lvl.short', { n: need }))}</span>`}</button>`; }).join('')}</div>
         <div class="w-actions"><button type="button" class="btn" id="wNext">${esc(t('w.next'))}</button></div>`);
 const refresh = () => {
@@ -1394,7 +1409,7 @@ if (f.size > 20e6) throw new Error('size');
 const data = cleanData(JSON.parse(await f.text()));
 if (!data || typeof data !== 'object' || Array.isArray(data) || !Array.isArray(data.goals)) throw new Error('format');
 delete data.creator;
-S = migrate(Object.assign(fresh(), data, { onboarded: true, tab: 'settings' })); dirty(); if (S.xpOff == null) { S.xpOff = xpMigrate(ppStats().total); dirty(); } save(); render(); toast(t('s.imported'));
+S = migrate(Object.assign(fresh(), data, { onboarded: true, tab: 'settings' })); dirty(); if (S.xpOff == null) { S.xpOff = xpMigrate(ppStats().total); S.xpV = XP_V; dirty(); } xpUpgrade(); save(); render(); toast(t('s.imported'));
 } catch (err) { toast(t('s.badfile')); }
 };
 $('#reset').onclick = () => confirmBox(t('s.reset.q'), t('s.reset.ok'), () => {
@@ -1537,7 +1552,15 @@ const lg = league();
 if (!NET.ready() || !lg.joined || creatorOn()) return false;
 if (!force && Date.now() - (lg.lastSync || 0) < 60000) return false;
 const st = ppStats();
-const res = await NET.rpc('pm_sync', { p_pseudo: pubName(), p_avatar: avatarOf(), p_frame: frameOf(), p_xp: st.total, p_xp_week: st.week, p_week: weekStart(), p_code: lg.code });
+const args = { p_pseudo: pubName(), p_avatar: avatarOf(), p_frame: frameOf(), p_xp: st.total, p_xp_week: st.week, p_week: weekStart(), p_code: lg.code };
+const withLvl = !lg.lvlNo || Date.now() - lg.lvlNo > 6 * 3600e3;
+if (withLvl) args.p_level = st.level;
+let res;
+try { res = await NET.rpc('pm_sync', args); if (withLvl) lg.lvlNo = 0; }
+catch (e) {
+if (!withLvl || !/PGRST202|could not find the function|p_level/i.test(String((e && e.message) || ''))) throw e;
+lg.lvlNo = Date.now(); delete args.p_level; res = await NET.rpc('pm_sync', args);
+}
 const row = Array.isArray(res) ? res[0] : res;
 if (row && CODE_RE.test(row.code || '')) lg.code = row.code;
 lg.lastSync = Date.now(); lg.err = ''; save();
@@ -1559,6 +1582,7 @@ try {
 await leagueSync(false);
 const rows = await NET.rpc('pm_leaderboard', { p_scope: scope, p_limit: 50 });
 lg.cache[scope] = { at: Date.now(), rows: (Array.isArray(rows) ? rows : []).map(cleanRow) }; lg.err = '';
+if (scope === 'friends') friendGifts(lg.cache.friends.rows);
 } catch (e) { lg.err = netErr(e); }
 loading[scope] = false; save();
 if (S.tab === 'league' && (lg.scope || 'world') === scope) renderLeague();
@@ -1578,6 +1602,7 @@ if (await copyText(code)) { SFX.play('select'); toast(t('lg.copied')); }
 const codeCard = (withAdd) => `<section class="card code-card"><span class="section-title" style="margin:0">${esc(t('lg.code'))}</span>
     <div class="code-row"><b class="fcode num">${esc(league().code)}</b><button type="button" class="btn subtle" data-copycode>${esc(t('lg.copy'))}</button><button type="button" class="btn" data-sharecode>${esc(t('lg.share'))}</button></div>
     <p class="muted" style="margin:0;font-size:.86rem">${esc(t(NET.ready() ? 'lg.code.d' : 'lg.code.soon'))}</p>
+    ${NET.ready() && (league().frGift | 0) < FRIEND_GIFTS ? `<p style="margin:0;font-size:.86rem;font-weight:600">${esc(t('lg.gift.d', { n: FRIEND_GIFTS - (league().frGift | 0) }))}</p>` : ''}
     ${withAdd ? `<button type="button" class="btn ghost block" data-gofriends>${esc(t('lg.add.t'))}</button>` : ''}</section>`;
 function bindCode(root) {
 root.querySelectorAll('[data-copycode]').forEach(b => b.onclick = async () => { if (await copyText(league().code)) { SFX.play('select'); toast(t('lg.copied')); } });
@@ -1592,6 +1617,51 @@ return `<button type="button" class="lb-row${r.me ? ' me' : ''}${r.pos <= 3 ? ' 
       <span class="lb-name"><b>${esc(r.pseudo)}${r.me ? ` <em>${esc(t('lg.you'))}</em>` : ''}</b><small>${rankEmblem(rk, 'xs')}${esc(L(rk, ''))} · ${esc(t('lvl.short', { n: r.level }))}</small></span>
       <span class="lb-xp num">${nf(scope === 'week' ? r.xp_week : r.xp)}<small>XP</small></span></button>`;
 };
+function rivalOf() {
+const st = ppStats(), ws = weekStart(), d0 = new Date(ws + 'T00:00:00'), prev = dkey(addDays(d0, -7));
+let last = 0; for (const k in st.days) if (k >= prev && k < ws) last += st.days[k];
+const goal = Math.round(Math.min(840, Math.max(240, last * 1.12)) / 10) * 10;
+const f = Math.min(1, Math.max(0, (Date.now() - d0.getTime()) / (7 * 864e5)));
+return { goal, now: Math.round(goal * f), mine: st.week, ws, won: !!(S.rival && S.rival.won === ws) };
+}
+function rivalCheck() {
+if (!S.onboarded) return; const r = rivalOf();
+if (r.won || r.mine < r.goal) return;
+S.rival = { won: r.ws }; loot().n++; save(); SFX.play('rankUp'); toast(t('rv.won'));
+}
+function rivalCard() {
+if (!S.onboarded) return '';
+const r = rivalOf(), pm = Math.min(1, r.mine / r.goal), pr = Math.min(1, r.now / r.goal), ahead = r.mine - r.now;
+return `<section class="card rival-card"><div class="row between" style="flex-wrap:nowrap"><span class="section-title" style="margin:0">🤖 ${esc(t('rv.t'))}</span><span class="rv-bot">${esc(t('rv.bot'))}</span></div>
+      <p class="muted" style="margin:0;font-size:.86rem">${esc(t('rv.d', { n: nf(r.goal) }))}</p>
+      <div class="rv-row"><b>${esc(t('rv.you'))}</b><div class="bar thin"><i style="width:${(Math.max(.02, pm) * 100).toFixed(1)}%"></i></div><span class="num">${nf(r.mine)}</span></div>
+      <div class="rv-row bot"><b>🤖 ${esc(t('rv.him'))}</b><div class="bar thin"><i style="width:${(Math.max(.02, pr) * 100).toFixed(1)}%"></i></div><span class="num">${nf(r.now)}</span></div>
+      <p class="rv-msg${r.won ? ' won' : ahead >= 0 ? ' ok' : ''}">${esc(r.won ? t('rv.done') : ahead >= 0 ? t('rv.ahead', { n: nf(ahead) }) : t('rv.behind', { n: nf(-ahead) }))}</p></section>`;
+}
+const FRIEND_GIFTS = 10;
+function friendGifts(rows) {
+const lg = league(), ids = (rows || []).filter(r => !r.me).map(r => r.pid);
+if (!Array.isArray(lg.frSeen)) { lg.frSeen = ids; lg.frGift = 0; save(); return; }
+const nw = ids.filter(id => !lg.frSeen.includes(id)); if (!nw.length) return;
+lg.frSeen.push(...nw);
+const n = Math.min(nw.length, FRIEND_GIFTS - (lg.frGift | 0));
+if (n > 0) { lg.frGift = (lg.frGift | 0) + n; loot().n += n; SFX.play('rankUp'); toast(t(n > 1 ? 'lg.gift.n' : 'lg.gift.1', { n })); }
+save();
+}
+Object.assign(T.fr, {
+'rv.t': 'Ton rival du Système', 'rv.bot': 'BOT',
+'rv.d': 'Un bot de PeakMind, pas un vrai joueur. Atteins {n} XP cette semaine (avant dimanche minuit) pour le battre : +1 coffre.',
+'rv.you': 'Toi', 'rv.him': 'Rival', 'rv.ahead': 'Tu as {n} XP d\'avance sur lui. Garde le rythme !', 'rv.behind': 'Il a {n} XP d\'avance sur toi. Rattrape-le !',
+'rv.done': 'Rival battu cette semaine ✓ Un nouveau rival t\'attend lundi.', 'rv.won': 'Rival du Système battu ! +1 coffre',
+'lg.gift.d': '🎁 Un coffre pour toi à chaque nouvel ami (encore {n} possibles).', 'lg.gift.1': 'Nouvel ami ! +1 coffre', 'lg.gift.n': '{n} nouveaux amis ! +{n} coffres'
+});
+Object.assign(T.en, {
+'rv.t': 'Your System rival', 'rv.bot': 'BOT',
+'rv.d': 'A PeakMind bot, not a real player. Reach {n} XP this week (before Sunday midnight) to beat it: +1 chest.',
+'rv.you': 'You', 'rv.him': 'Rival', 'rv.ahead': 'You\'re {n} XP ahead. Keep the pace!', 'rv.behind': 'It\'s {n} XP ahead of you. Catch up!',
+'rv.done': 'Rival beaten this week ✓ A new rival waits for you on Monday.', 'rv.won': 'System rival beaten! +1 chest',
+'lg.gift.d': '🎁 A chest for you for every new friend ({n} left).', 'lg.gift.1': 'New friend! +1 chest', 'lg.gift.n': '{n} new friends! +{n} chests'
+});
 function renderLeague() {
 const lg = league(), st = ppStats(), online = NET.ready();
 const scopes = ['world', 'week', 'friends'], scope = scopes.includes(lg.scope) ? lg.scope : 'world';
@@ -1601,6 +1671,7 @@ html += `<section class="card lb-me">${rankEmblem(st.rank, 'md')}<div class="lvl
       <span class="rank-name">${esc(L(st.rank, ''))} · ${esc(t('lvl.short', { n: st.level }))}</span>
       <span class="muted num">${nf(st.total)} XP · ${esc(t('pp.week', { n: nf(st.week) }))}</span></div>
       <div class="lb-place"><b class="num">${online && lg.joined && mine ? '#' + mine.pos : '—'}</b><small>${esc(t('lg.' + scope))}</small></div></section>`;
+html += rivalCard();
 if (!online) {
 html += `<section class="card lb-soon"><span class="section-title" style="margin:0">${esc(t('lg.soon.t'))}</span><p style="margin:0">${esc(t('lg.soon.d'))}</p>
         <ul class="list-plain"><li>${esc(t('lg.f.world'))}</li><li>${esc(t('lg.f.week'))}</li><li>${esc(t('lg.f.friends'))}</li></ul></section>` + codeCard(false);
@@ -1755,11 +1826,12 @@ setSteps(g, Math.min(v, 200000)); closeSheet(); render(); SFX.play('check');
 rewardFeedback(before, v >= g.daily ? t('st.reached') : t('saved'));
 };
 }
-const Ped = { on: false, n: 0, g: null, f: 9.81, avg: 9.81, up: false, last: 0, seen: false, before: 0 };
+const Ped = { on: false, n: 0, g: null, f: 9.81, avg: 9.81, up: false, last: 0, seen: false, before: 0, told: false };
+const PED_GAP = 2 * 60000;
 function pedSample(e) {
 const a = e.accelerationIncludingGravity;
 if (!a || a.x == null) return;
-Ped.seen = true;
+if (!Ped.seen) { Ped.seen = true; if (Ped.trial) { Ped.trial = false; pedPill(); } }
 const m = Math.hypot(a.x, a.y, a.z), now = e.timeStamp || performance.now();
 Ped.f = Ped.f * 0.5 + m * 0.5;
 Ped.avg = Ped.avg * 0.97 + Ped.f * 0.03;
@@ -1772,7 +1844,48 @@ const g = Ped.g, k = today();
 Ped.n++; g.steps = g.steps || {}; g.steps[k] = (g.steps[k] || 0) + 1;
 if (g.steps[k] === g.daily) { markActivity(); save(); toast(t('st.reached')); SFX.play('badge'); }
 if (Ped.n % 10 === 0) save();
-pedDraw();
+pedDraw(); pedPill();
+}
+function pedPill() {
+const g = S.onboarded && S.ped ? byId(S.ped.g) : null;
+let p = $('#pedPill');
+if (!g || g.type !== 'steps') { if (Ped.on) pedStop(); if (S.ped) { S.ped = null; save(); } if (p) p.remove(); return; }
+if (!p) {
+p = document.createElement('button'); p.type = 'button'; p.id = 'pedPill'; p.className = 'ped-pill';
+p.innerHTML = `<i class="ped-dot" aria-hidden="true"></i>${IC.steps}<span></span>`;
+p.onclick = () => openPedometer(byId(S.ped.g));
+document.body.appendChild(p);
+}
+const live = Ped.on && !Ped.trial;
+p.classList.toggle('off', !live);
+p.querySelector('span').textContent = live ?t('ped.pill', { n: nf(stepsToday(g)) }) : t('ped.pill.off');
+}
+const pedForget = () => { if (S.ped) { S.ped = null; save(); } pedPill(); };
+const fmtGap = ms => { const m = Math.round(ms / 60000); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
+function pedGap(ms) {
+const g = S.ped && byId(S.ped.g); if (!g || ms < PED_GAP) return;
+if (sheetLock || (!sheet.hidden && !$('#pedN'))) { toast(t('ped.gap.toast')); return; }
+openSheet(`<h2 style="margin:0">${esc(t('ped.gap.t', { d: fmtGap(ms) }))}</h2>
+      <p class="muted" style="margin:0">${esc(t('ped.gap.d'))}</p>
+      <div class="grid-2"><button type="button" class="btn subtle" id="gapOk">${esc(t('ped.gap.ok'))}</button><button type="button" class="btn" id="gapSet">${IC.edit}${esc(t('st.set'))}</button></div>`, true);
+$('#gapOk').onclick = closeSheet;
+$('#gapSet').onclick = () => openStepSet(g);
+}
+document.addEventListener('visibilitychange', () => {
+if (!S.ped) return;
+if (document.hidden) { S.ped.hid = Date.now(); save(); return; }
+const hid = S.ped.hid; delete S.ped.hid; save();
+if (!Ped.on && Ped.g) pedStart(true);
+pedPill(); if (hid) pedGap(Date.now() - hid);
+});
+function pedResume() {
+const g = S.onboarded && S.ped ? byId(S.ped.g) : null;
+if (!g || g.type !== 'steps') { if (S.ped) pedForget(); return; }
+const hid = S.ped.hid; delete S.ped.hid; save();
+Object.assign(Ped, { g, n: 0, before: ppStats().total });
+if (!document.hidden) pedStart(true);
+pedPill();
+if (hid) setTimeout(() => pedGap(Date.now() - hid), 4500);
 }
 function pedDraw() {
 const g = Ped.g, n = stepsToday(g);
@@ -1780,27 +1893,37 @@ if (!$('#pedN')) return;
 $('#pedN').textContent = nf(Ped.n);
 $('#pedToday').textContent = t('ped.today', { n: nf(n), goal: nf(g.daily) });
 $('#pedBar').style.width = (Math.min(1, n / g.daily) * 100).toFixed(1) + '%';
-$('#pedGo').textContent = t(Ped.on ? 'ped.stop' : 'ped.start');
-$('#pedGo').classList.toggle('subtle', Ped.on);
+const live = Ped.on && !Ped.trial;
+$('#pedGo').textContent = t(live ? 'ped.stop' : 'ped.start');
+$('#pedGo').classList.toggle('subtle', live);
 }
-async function pedStart() {
-const msg = $('#pedMsg');
-if (typeof DeviceMotionEvent === 'undefined') { msg.textContent = t('ped.nosensor'); return; }
+async function pedStart(auto) {
+const say = k => { const m = $('#pedMsg'); if (m) m.textContent = t(k); };
+if (Ped.on || !Ped.g) return;
+if (typeof DeviceMotionEvent === 'undefined') { say('ped.nosensor'); if (auto) pedForget(); return; }
 try {
-if (typeof DeviceMotionEvent.requestPermission === 'function' && await DeviceMotionEvent.requestPermission() !== 'granted') { msg.textContent = t('ped.denied'); return; }
-} catch (e) { msg.textContent = t('ped.denied'); return; }
-Object.assign(Ped, { on: true, seen: false, up: false, f: 9.81, avg: 9.81 });
+if (!auto && typeof DeviceMotionEvent.requestPermission === 'function' && await DeviceMotionEvent.requestPermission() !== 'granted') { say('ped.denied'); return; }
+} catch (e) { say('ped.denied'); return; }
+Object.assign(Ped, { on: true, seen: false, trial: !!auto, up: false, f: 9.81, avg: 9.81 });
+S.ped = { g: Ped.g.id }; save();
 window.addEventListener('devicemotion', pedSample);
-keepAwake(true); msg.textContent = t('ped.on'); pedDraw(); SFX.play('start');
-setTimeout(() => { if (Ped.on && !Ped.seen) { pedStop(); if ($('#pedMsg')) $('#pedMsg').textContent = t('ped.nosensor'); } }, 2500);
+keepAwake(true); if (!auto) say('ped.on'); pedDraw(); pedPill(); if (!auto) SFX.play('start');
+setTimeout(() => {
+if (!Ped.on || Ped.seen || document.hidden) return;
+if (Ped.trial) { Ped.on = false; window.removeEventListener('devicemotion', pedSample); keepAwake(false); pedDraw(); pedPill(); }
+else { pedStop(true); say('ped.nosensor'); }
+}, 2500);
 }
-function pedStop() {
-if (!Ped.on) return;
+function pedStop(user) {
+if (Ped.on) {
 Ped.on = false; window.removeEventListener('devicemotion', pedSample);
 keepAwake(false); if (Ped.n) markActivity(); save(); checkBadges(); pedDraw();
 }
+if (user) pedForget(); else pedPill();
+}
 function openPedometer(g) {
-Object.assign(Ped, { g, n: 0, before: ppStats().total });
+if (!g) return;
+if (!(Ped.on && Ped.g === g) && !(S.ped && S.ped.g === g.id && Ped.g === g)) Object.assign(Ped, { g, n: 0, before: ppStats().total });
 openSheet(`<div class="sheet-head"><h2>${esc(t('ped.title'))}</h2><button type="button" class="icon-btn" id="closeP" aria-label="${esc(t('close'))}">✕</button></div>
       <div class="card live-card"><div class="live-num num" id="pedN" aria-live="polite">0</div><div class="muted">${esc(t('ped.session'))}</div>
         <div class="bar"><i id="pedBar"></i></div><div class="num" id="pedToday"></div></div>
@@ -1808,8 +1931,17 @@ openSheet(`<div class="sheet-head"><h2>${esc(t('ped.title'))}</h2><button type="
       <button type="button" class="btn block" id="pedGo"></button>`);
 pedDraw();
 $('#closeP').onclick = closeSheet;
-$('#pedGo').onclick = () => { if (Ped.on) { pedStop(); SFX.play('pause'); } else pedStart(); };
-onSheetClose = () => { pedStop(); render(); rewardFeedback(Ped.before, Ped.n ? t('ped.done', { n: nf(Ped.n) }) : ''); };
+$('#pedGo').onclick = () => {
+if (Ped.on && !Ped.trial) { pedStop(true); SFX.play('pause'); return; }
+if (Ped.trial) { Ped.on = false; Ped.trial = false; window.removeEventListener('devicemotion', pedSample); }
+pedStart();
+};
+onSheetClose = () => {
+render();
+if (Ped.on && !Ped.trial) { if (!Ped.told) { Ped.told = true; toast(t('ped.bg')); } return; }
+if (Ped.on) return;
+if (Ped.n) { rewardFeedback(Ped.before, t('ped.done', { n: nf(Ped.n) })); Ped.n = 0; Ped.before = ppStats().total; }
+};
 }
 const Run = { on: false, paused: false, km: 0, ms: 0, t0: 0, last: null, fix: null, watch: null, timer: null, goals: [], hit: null };
 function haversineKm(a, b) {
@@ -1907,15 +2039,23 @@ rewardFeedback(before, t('run.saved', { km: nf(km, 2) }));
 const PP = { habit: 10, entry: 10, clean: 5, steps: 10, run: 10, log: 5, wish: 10, lesson: 15, badge: 50, cap: 120 };
 const CAP_FROM = '2026-11-07', capOn = k => k < CAP_FROM ? 100 : S.cap2 && k >= S.cap2 ? PP.cap : 150;
 const MAX_LVL = 100;
-const xpForLevel = n => 80 * (n - 1) + 4 * (n - 1) ** 2;
+const xpForLevel = n => 100 * (n - 1) + 6 * (n - 1) ** 2;
+const XP_V = 3;
+const xpCurve2 = n => 80 * (n - 1) + 4 * (n - 1) ** 2, xpCurve1 = n => Math.round(100 * (n - 1) + 2.5 * (n - 1) ** 2);
 const levelOf = xp => { let n = 1; while (n < MAX_LVL && xp >= xpForLevel(n + 1)) n++; return n; };
 const lvXp = xp => Math.max(0, xp + (+S.xpOff || 0));
-function xpMigrate(total) {
-const old = n => Math.round(100 * (n - 1) + 2.5 * (n - 1) ** 2);
-let lv = 1; while (lv < MAX_LVL && total >= old(lv + 1)) lv++;
-const pos = lv >= MAX_LVL ? xpForLevel(MAX_LVL) + (total - old(MAX_LVL))
-: xpForLevel(lv) + (total - old(lv)) / (old(lv + 1) - old(lv)) * (xpForLevel(lv + 1) - xpForLevel(lv));
-return Math.floor(pos) - total;
+function xpMap(pos, from, to) {
+let lv = 1; while (lv < MAX_LVL && pos >= from(lv + 1)) lv++;
+return lv >= MAX_LVL ? to(MAX_LVL) + (pos - from(MAX_LVL)) : to(lv) + (pos - from(lv)) / (from(lv + 1) - from(lv)) * (to(lv + 1) - to(lv));
+}
+function xpMigrate(total) { return Math.floor(xpMap(total, xpCurve1, xpForLevel)) - total; }
+function xpUpgrade() {
+if (S.xpV === XP_V) return;
+if (S.onboarded && S.xpOff != null && S.xpV !== XP_V) {
+const tot = ppStats().total, pos = Math.max(0, tot + (+S.xpOff || 0));
+S.xpOff = Math.floor(xpMap(pos, xpCurve2, xpForLevel)) - tot;
+}
+S.xpV = XP_V; dirty(); save();
 }
 const RANKS = [
 { lvl: 1, id: 'iron', fr: 'Fer', en: 'Iron', c: ['#4a525e', '#a4adb9'] },
@@ -1985,7 +2125,17 @@ const THEMES = [
 { id: 'dragon', lvl: 100, loot: 'th_dragon', fr: 'Souffle du dragon', en: 'Dragon Breath', mode: 'dark', fx: 'aura', bg: '#0d0703', s1: '#180d06', s2: '#22130a', line: '#3e2412', ink: '#fff4e8', muted: '#c4a284', a: '#ff7a1a', a2: '#ffd23f', h1: '#170a03', h2: '#4d1d05' },
 { id: 'souverain', lvl: 100, loot: 'th_sovereign', fr: 'Souverain', en: 'Sovereign', mode: 'dark', fx: 'aura', bg: '#050309', s1: '#0d0915', s2: '#140e20', line: '#2a1d40', ink: '#f7f2ff', muted: '#a597bd', a: '#7d4dff', a2: '#ffd36b', h1: '#0a0518', h2: '#2a0f5c' },
 { id: 'systeme', lvl: 100, loot: 'th_system', fr: 'Le Système', en: 'The System', mode: 'dark', fx: 'holo', bg: '#02060d', s1: '#071224', s2: '#0b1a33', line: '#15305a', ink: '#e8f6ff', muted: '#86a6c8', a: '#2fa8ff', a2: '#00e5ff', h1: '#030b1c', h2: '#0b2a66' },
-{ id: 'aurorenoire', lvl: 100, loot: 'th_blackaurora', fr: 'Aurore noire', en: 'Black Aurora', mode: 'dark', fx: 'aura', bg: '#030405', s1: '#0a0c0e', s2: '#101317', line: '#1f262c', ink: '#eefcf6', muted: '#8fb3a6', a: '#3cffb0', a2: '#b06bff', h1: '#04070a', h2: '#0e2c2a' }
+{ id: 'aurorenoire', lvl: 100, loot: 'th_blackaurora', fr: 'Aurore noire', en: 'Black Aurora', mode: 'dark', fx: 'aura', bg: '#030405', s1: '#0a0c0e', s2: '#101317', line: '#1f262c', ink: '#eefcf6', muted: '#8fb3a6', a: '#3cffb0', a2: '#b06bff', h1: '#04070a', h2: '#0e2c2a' },
+{ id: 'glacenoire', lvl: 100, loot: 'th_blackice', fr: 'Glace noire', en: 'Black Ice', mode: 'dark', bg: '#03070a', s1: '#091218', s2: '#0e1a22', line: '#1a2e3a', ink: '#eaf8ff', muted: '#8aa9b8', a: '#9be7ff', a2: '#4d7cff', h1: '#040a10', h2: '#0d2a3c' },
+{ id: 'jade', lvl: 100, loot: 'th_jade', fr: 'Temple de jade', en: 'Jade Temple', mode: 'dark', bg: '#04100c', s1: '#0a1c16', s2: '#10261e', line: '#1c3d31', ink: '#ecfbf4', muted: '#8fb5a5', a: '#3fe0a0', a2: '#e8c35a', h1: '#051510', h2: '#0f3a2a' },
+{ id: 'oragevio', lvl: 100, loot: 'th_violetstorm', fr: 'Orage violet', en: 'Violet Storm', mode: 'dark', bg: '#07050f', s1: '#100c1d', s2: '#17112a', line: '#2a2046', ink: '#f3efff', muted: '#a199c2', a: '#c58bff', a2: '#ffe066', h1: '#0b0720', h2: '#2c1660' },
+{ id: 'nebuleuse', lvl: 100, loot: 'th_nebula', fr: 'Nébuleuse', en: 'Nebula', mode: 'dark', fx: 'aura', bg: '#050410', s1: '#0d0a1e', s2: '#140f2b', line: '#281f4a', ink: '#f4f0ff', muted: '#a39cc6', a: '#ff6bd6', a2: '#6bc7ff', h1: '#09061c', h2: '#2a0f4f' },
+{ id: 'lamelune', lvl: 100, loot: 'th_moonblade', fr: 'Lame de lune', en: 'Moon Blade', mode: 'dark', fx: 'aura', bg: '#04060a', s1: '#0b0f16', s2: '#111722', line: '#212b3d', ink: '#f2f6ff', muted: '#95a2ba', a: '#cfe0ff', a2: '#7d9cff', h1: '#060912', h2: '#1a2442' },
+{ id: 'sommetdore', lvl: 100, loot: 'th_goldsummit', fr: 'Sommet doré', en: 'Golden Summit', mode: 'dark', fx: 'aura', bg: '#0a0704', s1: '#16100a', s2: '#20180e', line: '#3d2c14', ink: '#fff6e4', muted: '#bfa984', a: '#ffc94a', a2: '#ff8a4c', h1: '#120c05', h2: '#3f2608' },
+{ id: 'crepuscule', lvl: 100, loot: 'th_pinkdusk', fr: 'Crépuscule rose', en: 'Pink Dusk', mode: 'dark', bg: '#110710', s1: '#1c0d1a', s2: '#261223', line: '#40203a', ink: '#fff0f7', muted: '#c79ab4', a: '#ff7aa8', a2: '#ffb36b', h1: '#180a16', h2: '#4a1636' },
+{ id: 'foretnoire', lvl: 100, loot: 'th_darkforest', fr: 'Forêt noire', en: 'Black Forest', mode: 'dark', bg: '#040805', s1: '#0b130c', s2: '#111b12', line: '#1e3020', ink: '#eefbea', muted: '#90ab8e', a: '#9cff57', a2: '#3fd0a0', h1: '#060c07', h2: '#163a1a' },
+{ id: 'tempete', lvl: 100, loot: 'th_thunder', fr: 'Tempête d\'éclairs', en: 'Thunderstorm', mode: 'dark', fx: 'aura', bg: '#04050c', s1: '#0b0e1c', s2: '#11152a', line: '#222a4a', ink: '#f1f4ff', muted: '#9aa3c6', a: '#ffe14d', a2: '#4d8dff', h1: '#060816', h2: '#1a2250' },
+{ id: 'empereur', lvl: 100, loot: 'th_emperor', fr: 'Empereur céleste', en: 'Celestial Emperor', mode: 'dark', fx: 'aura', bg: '#05070b', s1: '#0c1018', s2: '#121825', line: '#2a3348', ink: '#fbfdff', muted: '#a8b3c8', a: '#fff1c4', a2: '#6fe3ff', h1: '#080b12', h2: '#22304a' }
 ].sort((a, b) => a.lvl - b.lvl);
 const AV_LVL = { flame: 2, rocket: 3, dumbbell: 4, heart: 5, shield: 6, moon: 7, compass: 9, kettlebell: 11, sword: 13, trend: 14, wave: 16, book: 17,
 leaf: 20, diamond: 24, controller: 27, crown: 33, headphones: 36, planet: 44, summit: 55, atom: 60, star: 75, infinity: 90 };
@@ -1996,7 +2146,8 @@ const REWARDS = [
 ...THEMES.filter(th => th.lvl > 1 && !th.loot).map(th => ({ kind: 'theme', id: th.id, lvl: th.lvl }))
 ].sort((a, b) => a.lvl - b.lvl);
 const reqLevel = (kind, id) => (REWARDS.find(r => r.kind === kind && r.id === id) || { lvl: 1 }).lvl;
-const special = (kind, id) => kind === 'frame' ? FRAME_X.find(f => f.id === id && (f.inst || f.loot)) : kind === 'theme' ? THEMES.find(th => th.id === id && th.loot) : null;
+const special = (kind, id) => kind === 'frame' ? FRAME_X.find(f => f.id === id && (f.inst || f.loot)) : kind === 'theme' ? THEMES.find(th => th.id === id && th.loot)
+: kind === 'avatar' ? AV_LOOT.find(a => a.id === id) : null;
 const isUnlocked = (kind, id, lvl) => {
 if (creatorAll()) return true;
 const sp = special(kind, id);
@@ -4297,20 +4448,28 @@ $('#infLater').onclick = () => { SFX.play('select'); closeSheet(); };
 const RAR = ['#9fb3c8', '#4da3ff', '#b46bff', '#ffd36b'];
 const LOOT = [
 { id: 'fz1', r: 0, w: 22, k: 'freeze', n: 1 }, { id: 'rr', r: 0, w: 18, k: 'reroll', n: 1 }, { id: 'sh', r: 0, w: 12, k: 'shards', n: 3 }, { id: 'quote', r: 0, w: 8, k: 'quote' },
-{ id: 'x2d', r: 1, w: 9, k: 'x2', h: 24 }, { id: 'dark', r: 1, w: 8, k: 'dark' },
+{ id: 'x2d', r: 1, w: 8, k: 'x2', h: 24 }, { id: 'dark', r: 1, w: 6, k: 'dark' },
+{ id: 'th_pinkdusk', r: 1, w: .5, k: 'theme' }, { id: 'th_darkforest', r: 1, w: .5, k: 'theme' },
 { id: 't_hunter', r: 1, w: 1.5, k: 'title' }, { id: 't_shadow', r: 1, w: 1.5, k: 'title' }, { id: 't_wake', r: 1, w: 1.5, k: 'title' }, { id: 't_gate', r: 1, w: 1.5, k: 'title' },
 { id: 'th_gate', r: 1, w: .5, k: 'theme' }, { id: 'th_wake', r: 1, w: .5, k: 'theme' }, { id: 'th_sakura', r: 1, w: .5, k: 'theme' }, { id: 'th_blade', r: 1, w: .5, k: 'theme' },
-{ id: 'f_dark', r: 2, w: 2, k: 'frame' }, { id: 'x2w', r: 2, w: 2.5, k: 'x2', h: 72 }, { id: 'fz3', r: 2, w: 2, k: 'freeze', n: 3 },
-{ id: 'th_dark', r: 2, w: .9, k: 'theme' }, { id: 'th_redgate', r: 2, w: .9, k: 'theme' }, { id: 'th_srank', r: 2, w: .9, k: 'theme' }, { id: 'th_wraith', r: 2, w: .9, k: 'theme' }, { id: 'th_dragon', r: 2, w: .9, k: 'theme' },
+{ id: 'th_blackice', r: 1, w: .5, k: 'theme' }, { id: 'th_jade', r: 1, w: .5, k: 'theme' }, { id: 'th_violetstorm', r: 1, w: .5, k: 'theme' },
+{ id: 'av_eye', r: 1, w: .25, k: 'avatar' }, { id: 'av_gate', r: 1, w: .25, k: 'avatar' },
+{ id: 'f_dark', r: 2, w: 1.8, k: 'frame' }, { id: 'x2w', r: 2, w: .8, k: 'x2', h: 72 }, { id: 'th_thunder', r: 2, w: .8, k: 'theme' }, { id: 'fz3', r: 2, w: 1.5, k: 'freeze', n: 3 },
+{ id: 'th_dark', r: 2, w: .8, k: 'theme' }, { id: 'th_redgate', r: 2, w: .8, k: 'theme' }, { id: 'th_srank', r: 2, w: .8, k: 'theme' }, { id: 'th_wraith', r: 2, w: .8, k: 'theme' }, { id: 'th_dragon', r: 2, w: .8, k: 'theme' },
+{ id: 'th_nebula', r: 2, w: .8, k: 'theme' }, { id: 'th_moonblade', r: 2, w: .8, k: 'theme' }, { id: 'av_wings', r: 2, w: .5, k: 'avatar' },
 { id: 't_srank', r: 2, w: .5, k: 'title' }, { id: 't_limit', r: 2, w: .5, k: 'title' },
-{ id: 'f_gold', r: 3, w: .45, k: 'frame' }, { id: 'th_crown', r: 3, w: .35, k: 'theme' }, { id: 'th_sovereign', r: 3, w: .35, k: 'theme' }, { id: 'th_system', r: 3, w: .35, k: 'theme' },
-{ id: 'th_blackaurora', r: 3, w: .35, k: 'theme' }, { id: 't_elu', r: 3, w: .4, k: 'title' }, { id: 't_sovereign', r: 3, w: .35, k: 'title' }, { id: 't_beyond', r: 3, w: .4, k: 'title' }];
+{ id: 'f_gold', r: 3, w: .25, k: 'frame' }, { id: 'th_emperor', r: 3, w: .3, k: 'theme' }, { id: 'th_crown', r: 3, w: .3, k: 'theme' }, { id: 'th_sovereign', r: 3, w: .3, k: 'theme' }, { id: 'th_system', r: 3, w: .3, k: 'theme' },
+{ id: 'th_blackaurora', r: 3, w: .3, k: 'theme' }, { id: 'th_goldsummit', r: 3, w: .3, k: 'theme' }, { id: 'av_nova', r: 3, w: .25, k: 'avatar' },
+{ id: 't_elu', r: 3, w: .3, k: 'title' }, { id: 't_sovereign', r: 3, w: .2, k: 'title' }, { id: 't_beyond', r: 3, w: .2, k: 'title' }];
 const LQ = 6, DARK_N = 10, SHARD_COST = [10, 20, 40, 80], DARK_XP = 40;
 const LOOT_REAL = { t_wake: ['title', 'awakened'], t_gate: ['title', 'gatebreaker'], t_srank: ['title', 'srank'], t_limit: ['title', 'limitless'],
 t_sovereign: ['title', 'sovereign'], t_beyond: ['title', 'beyond'], th_gate: ['theme', 'portail'], th_wake: ['theme', 'eveil'], th_sakura: ['theme', 'nuitsakura'],
 th_blade: ['theme', 'acier'], th_redgate: ['theme', 'porterouge'], th_srank: ['theme', 'rangs'], th_wraith: ['theme', 'spectre'], th_dragon: ['theme', 'dragon'],
 th_sovereign: ['theme', 'souverain'], th_system: ['theme', 'systeme'], th_blackaurora: ['theme', 'aurorenoire'],
-t_hunter: ['title', 'chesthunter'], t_shadow: ['title', 'summitshadow'], t_elu: ['title', 'chosen'], f_dark: ['frame', 'dark'], f_gold: ['frame', 'goldchest'], th_dark: ['theme', 'tenebres'], th_crown: ['theme', 'couronne'] };
+t_hunter: ['title', 'chesthunter'], t_shadow: ['title', 'summitshadow'], t_elu: ['title', 'chosen'], f_dark: ['frame', 'dark'], f_gold: ['frame', 'goldchest'], th_dark: ['theme', 'tenebres'], th_crown: ['theme', 'couronne'],
+th_blackice: ['theme', 'glacenoire'], th_jade: ['theme', 'jade'], th_violetstorm: ['theme', 'oragevio'], th_nebula: ['theme', 'nebuleuse'], th_moonblade: ['theme', 'lamelune'], th_goldsummit: ['theme', 'sommetdore'],
+th_pinkdusk: ['theme', 'crepuscule'], th_darkforest: ['theme', 'foretnoire'], th_thunder: ['theme', 'tempete'], th_emperor: ['theme', 'empereur'],
+av_eye: ['avatar', 'eye'], av_gate: ['avatar', 'gate'], av_wings: ['avatar', 'wings'], av_nova: ['avatar', 'nova'] };
 const LOOT_EXCL = [...Object.keys(LOOT_REAL), ...Array.from({ length: LQ }, (_, i) => 'q' + (i + 1))];
 function loot() {
 if (!S.loot || typeof S.loot !== 'object') S.loot = { base: S.onboarded ? ppStats().level : 1, n: S.onboarded ? 1 : 0, open: 0, pity: 0, sh: 0, it: {}, rr: 0, dlog: {} };
@@ -4325,20 +4484,30 @@ const lootRar = id => id[0] === 'q' && /^q\d+$/.test(id) ? 0 : (LOOT.find(x => x
 function lootName(id) {
 if (/^q\d+$/.test(id)) return t('lt.qn', { n: id.slice(1) });
 const [kind, real] = LOOT_REAL[id] || [];
-return kind === 'title' ? L(TITLES.find(x => x.id === real) || TITLES[0], '') : kind === 'frame' ? frameName(real) : themeName(real);
+return kind === 'title' ? L(TITLES.find(x => x.id === real) || TITLES[0], '') : kind === 'frame' ? frameName(real) : kind === 'avatar' ? t('av.' + real) : themeName(real);
 }
 const lootSorted = ids => [...ids].sort((a, b) => lootRar(b) - lootRar(a));
 const lootTag = id => t('lt.r' + lootRar(id)) + ' · ' + t('lt.k.' + (/^q\d+$/.test(id) ? 'quote' : LOOT_REAL[id][0]));
 const shardCost = id => SHARD_COST[lootRar(id)];
-function lootDraw() {
+const DAILY_RARE = .42;
+const dailyReady = () => !!S.onboarded && loot().day !== today();
+const lootCount = () => S.onboarded ? loot().n + (dailyReady() ? 1 : 0) : 0;
+const hoursToMidnight = () => { const m = new Date(); m.setHours(24, 0, 0, 0); return Math.max(1, Math.ceil((m - Date.now()) / 3600e3)); };
+function lootDraw(daily) {
+if (daily) {
+const pool = LOOT.filter(x => x.r <= 1), w = x => x.w * (x.r ? DAILY_RARE : 1);
+let r = Math.random() * pool.reduce((s, x) => s + w(x), 0);
+for (const x of pool) { r -= w(x); if (r <= 0) return x; }
+return pool[0];
+}
 const lo = loot(), pool = lo.pity >= 9 ? LOOT.filter(x => x.r >= 2) : LOOT;
 let r = Math.random() * pool.reduce((s, x) => s + x.w, 0);
 for (const x of pool) { r -= x.w; if (r <= 0) return x; }
 return pool[0];
 }
-function lootApply(x) {
+function lootApply(x, daily) {
 const lo = loot(), res = { r: x.r, id: x.id, k: x.k };
-lo.open++; lo.pity = x.r >= 2 ? 0 : lo.pity + 1;
+lo.open++; if (!daily) lo.pity = x.r >= 2 ? 0 : lo.pity + 1;
 if (x.k === 'freeze') { const f = fz(), b = f.n; f.n = Math.min(FZ_CAP, f.n + x.n); res.n = f.n - b; if (!res.n) { lo.sh += 2; res.dup = 2; } }
 else if (x.k === 'reroll') lo.rr += x.n;
 else if (x.k === 'shards') { lo.sh += x.n; res.n = x.n; }
@@ -4416,10 +4585,10 @@ SFX.play('rankUp'); buzz([30, 60, 30, 60, 90]); rewardFeedback(before, t('lt.dar
 }
 function lootCards() {
 if (!S.onboarded) return '';
-const lo = loot(), dq = darkNow(); let h = '';
+const lo = loot(), dq = darkNow(), dr = dailyReady(), cnt = lo.n + (dr ? 1 : 0); let h = '';
 if (dq) h += `<section class="card dark-quest"><span class="section-title" style="margin:0">${esc(t('lt.dark.t'))}</span><b class="dq-txt">${esc(t('lt.d' + dq.i))}</b>
       <small class="muted">${esc(t('lt.dark.d'))}</small><div class="row between"><span class="q-xp num">+${DARK_XP} XP</span><button type="button" class="btn dq-btn" data-dqdone>${esc(t('lt.dark.done'))}</button></div></section>`;
-if (lo.n > 0) h += `<button type="button" class="card loot-card" data-lootopen><span class="loot-ico">${chestSvg(58)}</span><span class="loot-txt"><b>${esc(t(lo.n > 1 ? 'lt.card.n' : 'lt.card.1', { n: lo.n }))}</b><small>${esc(t('lt.card.d'))}</small></span><span class="btn small-btn">${esc(t('lt.open'))}</span></button>`;
+if (cnt > 0) h += `<button type="button" class="card loot-card" data-lootopen><span class="loot-ico${lo.n ? '' : ' daily'}">${chestSvg(58)}</span><span class="loot-txt"><b>${esc(t(cnt > 1 ? 'lt.card.n' : lo.n ? 'lt.card.1' : 'lt.day.card', { n: cnt }))}</b><small>${esc(t(!lo.n ? 'lt.day.card.d' : dr ? 'lt.card.d2' : 'lt.card.d'))}</small></span><span class="btn small-btn">${esc(t('lt.open'))}</span></button>`;
 return h;
 }
 function openLoot() { S.tab = 'loot'; saveUI(); closeSheet(); render(); window.scrollTo(0, 0); }
@@ -4431,46 +4600,71 @@ if (fz().n) fx.push('❄️ ' + t('lt.fx.fz', { n: fz().n }));
 if (lo.rr) fx.push('↻ ' + t('lt.fx.rr', { n: lo.rr }));
 if (dq + lo.dqn) fx.push('🌑 ' + t('lt.fx.dark', { n: dq + lo.dqn }));
 const own = LOOT_EXCL.filter(id => lootHas(id)).length;
-const isOn = id => { const [k, real] = LOOT_REAL[id] || []; return k === 'frame' ? S.frame === real : k === 'theme' ? S.skin === real : k === 'title' ? titleNow().id === real : false; };
+const isOn = id => { const [k, real] = LOOT_REAL[id] || []; return k === 'frame' ? S.frame === real : k === 'theme' ? S.skin === real : k === 'title' ? titleNow().id === real : k === 'avatar' ? !S.photo && S.avatar === real : false; };
 const prev = id => {
 const [k, real] = LOOT_REAL[id] || [];
 if (!lootHas(id)) return `<span class="inv-lock">?</span>`;
-if (k === 'frame') return rewardPreview({ kind: 'frame', id: real }, '');
+if (k === 'frame' || k === 'avatar') return rewardPreview({ kind: k, id: real }, '');
 if (k === 'theme') return themePreview(THEMES.find(th => th.id === real));
 return `<span class="inv-title">« ${esc(lootName(id))} »</span>`;
 };
-const group = (kind, ids) => `<div class="inv-group"><span class="inv-h">${esc(t('lt.k.' + kind + 's'))} <small class="num">${ids.filter(lootHas).length}/${ids.length}</small></span>
-      <div class="inv-grid${kind === 'title' ? ' one' : ''}">${lootSorted(ids).map(id => { const ok = lootHas(id), on = ok && isOn(id);
+let hidden = 0;
+const group = (kind, ids) => {
+const all = lootSorted(ids), owned = all.filter(lootHas), lock = all.filter(id => !lootHas(id));
+const show = S.invAll ? [...owned, ...lock] : [...owned, ...lock.slice(0, kind === 'title' ? 1 : 2)], rest = all.length - show.length; hidden += rest;
+return `<div class="inv-group"><span class="inv-h">${esc(t('lt.k.' + kind + 's'))} <small class="num">${owned.length}/${ids.length}</small></span>
+      <div class="inv-grid${kind === 'title' ? ' one' : ''}">${show.map(id => { const ok = lootHas(id), on = ok && isOn(id);
 return `<button type="button" class="inv-item${ok ? ' own' : ''}${on ? ' on' : ''}" data-inv="${id}" style="--rc:${RAR[lootRar(id)]}" aria-disabled="${!ok}">
-          ${prev(id)}<b>${esc(ok ? lootName(id) : '? ? ?')}</b><small>${esc(on ? t('lt.on') : t('lt.r' + lootRar(id)))}</small></button>`; }).join('')}</div></div>`;
+          ${prev(id)}<b>${esc(ok ? lootName(id) : '? ? ?')}</b><small>${esc(on ? t('lt.on') : t('lt.r' + lootRar(id)))}</small></button>`; }).join('')}</div>
+      ${rest > 0 ? `<small class="muted inv-rest">${esc(t('lt.rest', { n: rest }))}</small>` : ''}</div>`;
+};
 const ids = k => Object.keys(LOOT_REAL).filter(id => LOOT_REAL[id][0] === k);
 const qs6 = Array.from({ length: LQ }, (_, i) => 'q' + (i + 1));
-const quotes = qs6.map(q => lootHas(q) ? `<li class="own">${esc(t('lt.' + q))}</li>` : `<li class="muted">? ? ?</li>`).join('');
+const qOwn = qs6.filter(lootHas), qRest = LQ - qOwn.length;
+const quotes = S.invAll ? qs6.map(q => lootHas(q) ? `<li class="own">${esc(t('lt.' + q))}</li>` : `<li class="muted">? ? ?</li>`).join('')
+: qOwn.map(q => `<li class="own">${esc(t('lt.' + q))}</li>`).join('') + (qRest ? `<li class="muted">? ? ? <small>(${esc(t('lt.rest', { n: qRest }))})</small></li>` : '');
+if (!S.invAll) hidden += Math.max(0, qRest - 1);
+const dr = dailyReady();
 view.innerHTML = `<div class="page-head"><h2>${esc(t('lt.title'))}</h2></div>
+      <button type="button" class="card loot-card lt-daily${dr ? '' : ' done'}" id="ltDaily"${dr ? '' : ' aria-disabled="true"'}><span class="loot-ico daily">${chestSvg(58)}</span>
+        <span class="loot-txt"><b>${esc(t('lt.day.t'))}</b><small>${esc(t(dr ? 'lt.day.d' : 'lt.day.wait', { h: hoursToMidnight() }))}</small></span>
+        ${dr ? `<span class="btn small-btn">${esc(t('lt.open'))}</span>` : `<span class="lt-soon num">${esc(t('lt.day.soon', { h: hoursToMidnight() }))}</span>`}</button>
       <section class="card lt-hero${lo.n ? ' has' : ''}">${chestSvg(120)}<b class="num">× ${lo.n}</b><span class="muted">${esc(t(lo.n ? (lo.n > 1 ? 'lt.wait.n' : 'lt.wait.1') : 'lt.none', { n: lo.n, l: st.level + 1 }))}</span>
         ${lo.n ? `<button type="button" class="btn block" id="ltOpen">${esc(t('lt.open'))}</button>` : ''}</section>
       ${fx.length ? `<div class="lt-fx">${fx.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}
+      <details class="nw-more lt-more"><summary>${esc(t('lt.more'))}</summary>
+      <div class="lt-odds"><span class="muted">${esc(t('lt.day.odds'))}</span>${[85, 15].map((pc, r) => `<span style="--rc:${RAR[r]}"><i></i>${esc(t('lt.r' + r))} ${pc} %</span>`).join('')}</div>
       <div class="lt-odds"><span class="muted">${esc(t('lt.odds'))}</span>${[60, 25, 12, 3].map((pc, r) => `<span style="--rc:${RAR[r]}"><i></i>${esc(t('lt.r' + r))} ${pc} %</span>`).join('')}</div>
+      <p class="muted" style="margin:6px 0 0;font-size:.85rem">${esc(t('lt.rules'))}</p></details>
       <div class="lt-row"><span>💎 ${esc(t('lt.shards', { n: lo.sh }))}</span>${LOOT_EXCL.some(id => !lootHas(id) && lo.sh >= shardCost(id)) ? `<button type="button" class="btn subtle" id="ltSwap">${esc(t('lt.swap'))}</button>` : ''}</div>
       <section class="card inv-card"><div class="row between"><span class="section-title" style="margin:0">${esc(t('lt.inv'))}</span><b class="num inv-count">${own}/${LOOT_EXCL.length}</b></div>
         <p class="muted" style="margin:0;font-size:.86rem">${esc(t('lt.inv.d'))}</p>
-        ${group('frame', ids('frame'))}${group('theme', ids('theme'))}${group('title', ids('title'))}
-        <div class="inv-group"><span class="inv-h">${esc(t('lt.k.quotes'))} <small class="num">${qs6.filter(lootHas).length}/${LQ}</small></span><ul class="lt-quotes">${quotes}</ul></div></section>
-      <p class="muted" style="margin:0;font-size:.85rem">${esc(t('lt.rules'))}</p>`;
-if ($('#ltOpen')) $('#ltOpen').onclick = lootOpen;
+        ${group('frame', ids('frame'))}${group('avatar', ids('avatar'))}${group('theme', ids('theme'))}${group('title', ids('title'))}
+        <div class="inv-group"><span class="inv-h">${esc(t('lt.k.quotes'))} <small class="num">${qOwn.length}/${LQ}</small></span><ul class="lt-quotes">${quotes}</ul></div>
+        ${hidden > 0 || S.invAll ? `<button type="button" class="btn subtle block" id="invAll">${esc(S.invAll ? t('lt.less') : t('lt.all', { n: LOOT_EXCL.length }))}</button>` : ''}</section>`;
+if ($('#invAll')) $('#invAll').onclick = () => { S.invAll = !S.invAll; saveUI(); SFX.play('select'); renderLoot(); };
+if ($('#ltOpen')) $('#ltOpen').onclick = () => lootOpen(false);
+$('#ltDaily').onclick = () => { if (dailyReady()) lootOpen(true); else { SFX.play('error'); toast(t('lt.day.wait', { h: hoursToMidnight() })); } };
 if ($('#ltSwap')) $('#ltSwap').onclick = openShardSwap;
 view.querySelectorAll('[data-inv]').forEach(b => b.onclick = () => {
 const id = b.dataset.inv, [k, real] = LOOT_REAL[id] || [];
 if (!lootHas(id)) { SFX.play('error'); toast(t('lt.lock')); return; }
+if (k === 'avatar') {
+const go = () => { S.avatar = real; S.photo = ''; save(); SFX.play('equip'); toast(t('rw.equipped')); render(); scheduleSync(); };
+if (S.photo) confirmBox(t('rw.photo.q'), t('rw.photo.ok'), go, false); else go();
+return;
+}
 if (k === 'frame') S.frame = real; else if (k === 'theme') S.skin = real; else if (k === 'title') S.title = real;
 save(); SFX.play('equip'); toast(t('rw.equipped')); render(); scheduleSync();
 });
 }
-function lootOpen() {
-const lo = loot(); if (lo.n <= 0) return;
-lo.n--; const res = lootApply(lootDraw());
+function lootOpen(daily) {
+const lo = loot(); daily = daily === true;
+if (daily ? !dailyReady() : lo.n <= 0) return;
+if (daily) lo.day = today(); else lo.n--;
+const res = lootApply(lootDraw(daily), daily);
 const rc = RAR[res.r];
-openSheet(`<div class="lt-stage${res.r === 3 ? ' leg' : res.r === 2 ? ' epic' : ''}" style="--rc:${rc}"><div class="lt-burst" aria-hidden="true"></div><div class="lt-chest">${chestSvg(170)}</div>
+openSheet(`<div class="lt-stage${res.r === 3 ? ' leg' : res.r === 2 ? ' epic' : ''}${daily ? ' daily' : ''}" style="--rc:${rc}"><div class="lt-burst" aria-hidden="true"></div><div class="lt-chest">${chestSvg(170)}</div>
       <div class="lt-reveal" hidden><span class="lt-rar">${esc(t('lt.r' + res.r))}</span><b class="lt-name">${esc(lootTitle(res))}</b><p class="lt-desc">${esc(lootDesc(res))}</p>
         <div class="grid-2"><button type="button" class="btn subtle" id="ltBack">${esc(t('lt.title'))}</button>${lo.n > 0 ? `<button type="button" class="btn" id="ltNext">${esc(t('lt.next', { n: lo.n }))}</button>` : `<button type="button" class="btn" id="ltOk">${esc(t('lt.ok'))}</button>`}</div></div></div>`, true);
 onSheetClose = render;
@@ -4554,6 +4748,30 @@ Object.assign(T.en, {
 'lt.d4': 'Do 2 hours of focus today (Focus timer).', 'lt.d5': 'Get up before 6:30 tomorrow and don\'t go back to bed.', 'lt.d6': 'Walk or run 10,000 steps today.',
 'lt.d7': 'Read for 30 minutes with no phone next to you.', 'lt.d8': 'Hold a plank for 3 minutes in total.', 'lt.d9': 'Do 50 burpees today.', 'lt.d10': 'No added sugar all day.',
 'gd.loot.t': '🎁 Chests (Loot)', 'gd.loot.d': 'Every level you gain gives you a chest. Inside: streak freezes, XP x2, quest swaps, dark quests, rare quotes, and frames, themes and titles you can\'t get anywhere else. Open them in the Loot tab, in the middle of the bottom bar: your inventory is there too.'
+});
+Object.assign(T.fr, {
+'lt.day.t': 'Coffre du jour', 'lt.day.d': 'Gratuit, une fois par jour. Surtout des objets communs, parfois un rare.', 'lt.day.wait': 'Déjà ouvert aujourd\'hui. Le prochain arrive dans {h} h.',
+'lt.day.soon': 'Dans {h} h', 'lt.day.card': 'Ton coffre du jour est prêt', 'lt.day.card.d': 'Un coffre gratuit chaque jour. Ouvre-le !', 'lt.card.d2': 'Dont ton coffre gratuit du jour.',
+'lt.day.odds': 'Coffre du jour', 'lt.k.avatar': 'Avatar', 'lt.k.avatars': 'Avatars',
+'lt.more': 'Chances et règles des coffres', 'lt.rest': 'encore {n} à découvrir', 'lt.all': 'Voir tout l\'inventaire ({n})', 'lt.less': 'Réduire l\'inventaire',
+'lt.d.avatar': 'Un avatar exclusif, que tout le monde voit à côté de ton pseudo dans le classement.',
+'lt.n.avatar': 'Avatar : {name}',
+'av.eye': 'Œil du Système', 'av.gate': 'Portail', 'av.wings': 'Ailes', 'av.nova': 'Nova',
+'lt.lock': 'Se trouve dans les coffres (un à chaque niveau gagné, et un gratuit chaque jour).',
+'lt.rules': 'Un coffre à chaque niveau gagné, et un coffre gratuit chaque jour (surtout des objets communs). Au moins un objet épique tous les 10 coffres de niveau. Un objet en double devient des éclats, à échanger contre l\'objet de ton choix : 10 (commun), 20 (rare), 40 (épique) ou 80 (légendaire). L\'XP x2 et les quêtes des ténèbres restent dans la limite de 120 XP par jour.',
+'gd.loot.d': 'À chaque niveau gagné, tu reçois un coffre, et un coffre gratuit t\'attend chaque jour. Dedans : gels de série, XP x2, changements de quête, quêtes des ténèbres, citations rares, et des cadres, avatars, thèmes et titres qu\'on ne trouve nulle part ailleurs. Ouvre-les dans l\'onglet Butin, au milieu de la barre du bas : ton inventaire y est aussi.'
+});
+Object.assign(T.en, {
+'lt.day.t': 'Daily chest', 'lt.day.d': 'Free, once a day. Mostly common items, sometimes a rare one.', 'lt.day.wait': 'Already opened today. The next one comes in {h} h.',
+'lt.day.soon': 'In {h} h', 'lt.day.card': 'Your daily chest is ready', 'lt.day.card.d': 'A free chest every day. Open it!', 'lt.card.d2': 'Including your free daily chest.',
+'lt.day.odds': 'Daily chest', 'lt.k.avatar': 'Avatar', 'lt.k.avatars': 'Avatars',
+'lt.more': 'Chest odds and rules', 'lt.rest': '{n} more to discover', 'lt.all': 'See the whole inventory ({n})', 'lt.less': 'Shrink the inventory',
+'lt.d.avatar': 'An exclusive avatar that everyone sees next to your username in the ranking.',
+'lt.n.avatar': 'Avatar: {name}',
+'av.eye': 'Eye of the System', 'av.gate': 'Gate', 'av.wings': 'Wings', 'av.nova': 'Nova',
+'lt.lock': 'Found in chests (one for every level you gain, and a free one every day).',
+'lt.rules': 'One chest for every level you gain, and a free chest every day (mostly common items). At least one epic item every 10 level chests. A duplicate turns into shards, to trade for the item of your choice: 10 (common), 20 (rare), 40 (epic) or 80 (legendary). XP x2 and dark quests stay within the 120 XP daily limit.',
+'gd.loot.d': 'Every level you gain gives you a chest, and a free chest waits for you every day. Inside: streak freezes, XP x2, quest swaps, dark quests, rare quotes, and frames, avatars, themes and titles you can\'t get anywhere else. Open them in the Loot tab, in the middle of the bottom bar: your inventory is there too.'
 });
 Object.assign(T.fr, {
 'in.t': 'Installe PeakMind', 'in.d': 'Plein écran, hors ligne, données protégées. Et un cadre exclusif « Pionnier » offert !',
@@ -4721,6 +4939,10 @@ Object.assign(T.en, {
 'bk.d.old': 'Last backup on {d}. Make a new one to keep your latest progress.', 'bk.go': 'Back up', 'bk.ok': 'Backup downloaded 💾'
 });
 const NEWS = {
+'1.8.0': {
+fr: ['🎁 Un coffre gratuit chaque jour dans l\'onglet Butin (surtout des objets communs, parfois un rare)', '🎨 10 nouveaux thèmes exclusifs dans les coffres : Glace noire, Temple de jade, Orage violet, Crépuscule rose, Forêt noire, Nébuleuse, Lame de lune, Tempête d\'éclairs, et deux légendaires : Sommet doré et Empereur céleste', '🧿 4 avatars exclusifs dans les coffres (Œil du Système, Portail, Ailes, Nova) : tout le monde les voit à côté de ton pseudo dans le classement', '📈 Monter de niveau est plus dur : chaque niveau demande plus d\'XP (tu gardes ton niveau actuel et ton avancée)', '🏆 Le classement affiche ton vrai niveau', '🤖 Ton rival du Système (un bot, pas un vrai joueur) dans l\'onglet Classement : bats-le avant dimanche minuit pour gagner un coffre', '🤝 Un coffre pour toi à chaque nouvel ami (10 max) : partage ton code ami', '👟 Compteur de pas : il continue quand tu changes d\'onglet et repart tout seul quand tu rouvres l\'appli'],
+en: ['🎁 A free chest every day in the Loot tab (mostly common items, sometimes a rare one)', '🎨 10 new exclusive themes in chests: Black Ice, Jade Temple, Violet Storm, Pink Dusk, Black Forest, Nebula, Moon Blade, Thunderstorm, and two legendaries: Golden Summit and Celestial Emperor', '🧿 4 exclusive avatars in chests (Eye of the System, Gate, Wings, Nova): everyone sees them next to your username in the ranking', '📈 Levelling up is harder: each level takes more XP (you keep your current level and progress)', '🏆 The ranking shows your real level', '🤖 Your System rival (a bot, not a real player) in the Ranking tab: beat it before Sunday midnight to win a chest', '🤝 A chest for you for every new friend (10 max): share your friend code', '👟 Step counter: it keeps going when you switch tabs and restarts by itself when you reopen the app']
+},
 '1.7.0': {
 fr: ['✨ Nouveau look : plus d\'espace, et des icônes dessinées à la place des emojis', '⚡ Des animations quand tu changes de page', '👆 Glisse ton doigt vers la gauche ou la droite pour changer de page', '🎯 Quêtes plus dures, et leur difficulté monte à chaque niveau. Limite : 120 XP par jour (au lieu de 150) : chaque niveau se mérite', '📈 Plus tu montes, plus il faut d\'XP pour passer au niveau suivant (tu gardes ton niveau actuel)', '🧭 Moins de texte : touche le titre d\'une quête pour voir son conseil', '🏆 Tout le monde est dans le classement mondial, sous un pseudo tiré au hasard (jamais ton prénom) : change-le ou retire-toi quand tu veux', '❄️ Gel de série : chaque journée parfaite te donne un gel (2 max) qui protège ta série si tu rates un jour', '📲 Installe PeakMind sur ton écran d\'accueil : cadre exclusif « Pionnier » offert', '🎧 Tu écoutes Spotify ? Réglages › « Ne pas couper ma musique » : les sons de PeakMind ne coupent plus ta musique', '🎁 Coffres : un coffre à chaque niveau gagné, avec des cadres, thèmes et titres introuvables ailleurs (onglet Butin, au milieu de la barre du bas)'],
 en: ['✨ New look: more space, and drawn icons instead of emojis', '⚡ Animations when you switch pages', '👆 Swipe left or right to switch pages', '🎯 Harder quests, and their difficulty rises with every level. Limit: 120 XP per day (instead of 150): every level is earned', '📈 The higher you climb, the more XP each next level takes (you keep your current level)', '🧭 Less text: tap a quest\'s title to see its tip', '🏆 Everyone is in the world ranking, under a random username (never your first name): change it or leave anytime', '❄️ Streak freeze: every perfect day gives you one (2 max), protecting your streak if you miss a day', '📲 Install PeakMind on your home screen: exclusive "Pioneer" frame', '🎧 Listening to Spotify? Settings › "Keep my music playing": PeakMind sounds no longer stop your music', '🎁 Chests: one chest for every level you gain, with frames, themes and titles you can\'t get anywhere else (Loot tab, in the middle of the bottom bar)']
@@ -4911,12 +5133,14 @@ setInterval(() => document.querySelectorAll('[data-since]').forEach(el => {
 const g = byId(el.dataset.since); if (!g) return; const ms = quitMs(g);
 el.textContent = t('quit.days', { d: Math.floor(ms / 86400000), h: Math.floor(ms / 3600000) % 24 });
 }), 60000);
-if (S.xpOff == null) { S.xpOff = S.onboarded ? xpMigrate(ppStats().total) : 0; dirty(); save(); }
+if (S.xpOff == null) { S.xpOff = S.onboarded ? xpMigrate(ppStats().total) : 0; S.xpV = XP_V; dirty(); save(); }
+xpUpgrade();
 applyFreezes(); freezeNotice();
 if (!S.cap2) { S.cap2 = S.onboarded ? dkey(addDays(new Date(), 1)) : today(); save(); }
 if (S.onboarded) lootTick();
 if (S.onboarded && standalone() && !S.installed) { S.installed = today(); save(); setTimeout(installReward, 2600); }
 checkBadges(); render();
+try { pedResume(); } catch (e) {  }
 if (S.onboarded && navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {  });
 checkLevelUp(ppStats(), 900);
 if (S.league && S.league.joined) leagueSync(false).catch(() => {});
