@@ -300,7 +300,7 @@ tf: 'Même produit, prix souvent très différents.', te: 'Same product, often v
 fr: 'Mets en vente un objet que tu n\'utilises plus (avec un parent)', en: 'List something you no longer use for sale (with a parent)',
 tf: 'Ta chambre se vide, ta tirelire se remplit.', te: 'Your room empties, your savings fill up.' },
 { id: 'budget', c: 'money', k: 'a', auto: 'mbudget', need: 'nobudget', w: 2,
-fr: 'Fixe ton budget de la semaine dans le Coffre', en: 'Set your weekly budget in the Vault',
+fr: 'Fixe ton budget (semaine ou mois) dans le Coffre', en: 'Set your weekly or monthly budget in the Vault',
 tf: 'Un chiffre clair évite les regrets.', te: 'A clear number avoids regrets.' },
 { id: 'moneylearn', c: 'money', k: 'm', go: 'academy', w: 1,
 fr: '10 min pour apprendre à gérer ton argent (vidéo, article)', en: '10 min learning to manage money (video, article)',

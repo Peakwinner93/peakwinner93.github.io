@@ -4,7 +4,7 @@
 const APP = 'PeakMind';
 const KEY = 'peakmind.v1';
 const OLD_KEY = 'peakwinner.v1';
-const VERSION = '1.8.0';
+const VERSION = '1.9.0';
 const OFFICIAL_URL = 'https://peakwinner93.github.io/app/';
 (() => {
 if (!OFFICIAL_URL || location.protocol === 'file:') return;
@@ -679,10 +679,29 @@ lock: ic('<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10
 };
 const typeTag = g => `<span class="tag ${g.type}">${esc(t('type.' + g.type))}</span>`;
 const mark = '<img src="icons/mark.png" alt="" class="mark">';
+function xmasDeco() {
+const sc = document.querySelector('.bg-scene'), svg = document.querySelector('.bg-range'); if (!sc || !svg) return;
+sc.insertAdjacentHTML('beforeend', '<div class="bg-xmas"><i class="snow s1"></i><i class="snow s2"></i></div>');
+document.body.insertAdjacentHTML('beforeend', '<div class="xm-front" aria-hidden="true"><i class="snow f1"></i></div>');
+const tb = document.querySelector('.topbar');
+if (tb) {
+const B = [[2.5, 30, 21, 1, 0], [8.5, 10, 14, 2, .5], [91.5, 12, 15, 3, .9], [97.5, 36, 20, 1, .3]];
+tb.insertAdjacentHTML('beforeend', '<div class="xm-hang" aria-hidden="true"><i class="xm-wire"></i>' + B.map(([x, l, sz, c, dl]) => `<span class="xm-b" style="left:${x}%;--l:${l}px;--s:${sz}px;--c:var(--orn${c});animation-delay:-${dl}s"><i></i></span>`).join('') + '</div>');
+}
+const P = [[0, 126], [42, 108], [86, 122], [132, 92], [168, 110], [214, 80], [252, 104], [296, 94], [340, 116], [400, 100]], C = ['#ff3b4e', '#ffd36b', '#3ee07a', '#5cb6ff'];
+let g = '<g class="bg-lights">', k = 0;
+for (let i = 0; i + 1 < P.length; i++) {
+const [x1, y1] = P[i], [x2, y2] = P[i + 1], n = Math.max(2, Math.round(Math.hypot(x2 - x1, y2 - y1) / 11));
+for (let j = 0; j < n; j++) { const f = (j + .5) / n, sag = Math.sin(f * Math.PI) * 2.2; g += `<circle cx="${(x1 + (x2 - x1) * f).toFixed(1)}" cy="${(y1 + (y2 - y1) * f + 2.6 + sag).toFixed(1)}" r="1.7" fill="${C[k % 4]}" style="animation-delay:${((k * 0.37) % 2.4).toFixed(2)}s"/>`; k++; }
+}
+g += '</g><path class="bg-star" d="M196 13l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z"/>';
+svg.insertAdjacentHTML('beforeend', g);
+}
 function applyTheme() {
 const th = themeOf(), root = document.documentElement;
 root.dataset.theme = th.mode;
 if (th.fx) root.dataset.fx = th.fx; else delete root.dataset.fx;
+if (th.xmas) { root.dataset.xmas = '1'; (th.orn || []).forEach((c, i) => root.style.setProperty('--orn' + (i + 1), c)); if (!document.querySelector('.bg-xmas')) xmasDeco(); } else delete root.dataset.xmas;
 const v = { bg: th.bg, surface: th.s1, 'surface-2': th.s2, line: th.line, ink: th.ink, muted: th.muted, accent: th.a, 'accent-2': th.a2, 'on-accent': th.mode === 'dark' ? th.bg : '#ffffff', hero1: th.h1, hero2: th.h2 };
 for (const k in v) root.style.setProperty('--' + k, v[k]);
 document.querySelector('meta[name="theme-color"]').content = th.bg;
@@ -1073,6 +1092,7 @@ function finishWelcome(create) {
 Object.assign(S, { name: W.name, avatar: W.avatar, photo: W.photo, interests: W.interests, onboarded: true, tab: 'today', seenVersion: VERSION });
 if (!S.startDay && !Object.keys(S.activity || {}).length) S.startDay = today();
 save(); W = null;
+if (!S.giftNoel) setTimeout(noelGift, 3500);
 SFX.play('warp');
 welcomeEl.classList.add('leaving');
 setTimeout(() => {
@@ -1191,7 +1211,7 @@ const [o, c] = S.lang === 'fr' ? ['« ', ' »'] : ['“', '”'];
 return `<section class="card quote"><span class="section-title" style="margin:0">${esc(t('quote.t'))}</span><p>${o}${esc(q[i])}${c}</p></section>`;
 };
 function renderToday() {
-const top = heroHtml() + betaCard() + newsCard() + dangerCard() + urgentCard() + questsHtml() + lootCards();
+const top = heroHtml() + betaCard() + newsCard() + advCard() + dangerCard() + urgentCard() + questsHtml() + lootCards();
 const hub = dungeonRow() + weeklyRow() + examRow();
 const tips = guideTip() || installCard() || backupCard();
 const tail = (hub ? `<h2 class="section-title">${esc(t('hub.title'))}</h2><div class="hub">${hub}</div>` : '')
@@ -1254,7 +1274,7 @@ function vaultRow() {
 if (!S.onboarded || !vaultUsed() || !featOn('vault')) return '';
 const v = vaultSummary();
 return `<button type="button" class="type hub-row" id="vaultCard"><div class="emoji hub-ico vault-ico">${IC.vault}</div>
-      <div class="hub-txt"><b>${esc(t('v.title'))}</b><small class="num">${esc(money(v.jars))} ${esc(t('v.s.jars'))}${v.left != null ? ' · ' + esc(money(v.left)) + ' ' + esc(t('v.s.left')) : ''}</small>
+      <div class="hub-txt"><b>${esc(t('v.title'))}</b><small class="num">${esc(money(v.jars))} ${esc(t('v.s.jars'))}${v.left != null ? ' · ' + esc(money(v.left)) + ' ' + esc(tb('v.s.left')) : ''}</small>
         ${v.ripe ? `<small class="hub-alert">⏰ ${esc(t('v.ripe', { n: v.ripe }))}</small>` : ''}</div>
       <span class="vault-go" aria-hidden="true">›</span></button>`;
 }
@@ -1294,7 +1314,8 @@ const sp = special(kind, id);
 const rr = sp && sp.loot ? lootRar(sp.loot) : -1;
 return `<button type="button" class="rw-tile${rr >= 0 ? ' rar r' + rr : ''}"${rr >= 0 ? ` style="--rc:${RAR[rr]}"` : ''} data-rw="${kind}:${id}" aria-pressed="${on}" aria-disabled="${!ok}" aria-label="${esc(label)}${ok ? '' : ' · ' + esc(lockTxt(kind, id))}">`
 + `<span class="rw-prev">${preview}</span>${kind === 'avatar' ? '' : `<span class="rw-name">${esc(label)}</span>`}`
-+ `${ok ? '' : `<span class="lock">🔒 ${esc(sp ? (sp.inst ? t('in.fr.short') : t('lt.r' + rr)) : t('lvl.short', { n: need }))}</span>`}${ok && rr >= 0 ? `<span class="rw-rar">${esc(t('lt.r' + rr))}</span>` : ''}</button>`;
++ `${ok ? '' : `<span class="lock">🔒 ${esc(sp ? (sp.inst ? t('in.fr.short') : ADV_TH.includes(sp.loot) ? t('adv.short') : t('lt.r' + rr)) : t('lvl.short', { n: need }))}</span>`}${ok && rr >= 0 ? `<span class="rw-rar">${esc(t('lt.r' + rr))}</span>` : ''}`
++ `${kind === 'theme' && id === 'noel' && decNow() ? `<span class="rw-new">${esc(t('rw.new'))}</span>` : ''}</button>`;
 };
 const tabs = {
 themes: [THEMES.filter(th => isUnlocked('theme', th.id, lvl)).length, THEMES.length],
@@ -2081,6 +2102,7 @@ const FRAME_X = [
 ];
 const FRAMES = ['none', ...[...RANKS.slice(1), ...FRAME_X].sort((a, b) => a.lvl - b.lvl).map(r => r.id)];
 const THEMES = [
+{ id: 'noel', lvl: 1, fr: 'Noël', en: 'Christmas', mode: 'dark', xmas: 1, orn: ['#ffd36b', '#ffffff', '#3ee07a'], bg: '#3a050d', s1: '#530d18', s2: '#651320', line: '#8a2434', ink: '#fff6f2', muted: '#f1bfc3', a: '#ffd36b', a2: '#3ee07a', h1: '#8e0f20', h2: '#d3263a' },
 { id: 'glacier', lvl: 1, fr: 'Glacier', en: 'Glacier', mode: 'dark', bg: '#0c1018', s1: '#151b26', s2: '#1c2433', line: '#263043', ink: '#eef2f8', muted: '#98a3b6', a: '#5cb6ff', a2: '#a98bf0', h1: '#0a1222', h2: '#0e1c36' },
 { id: 'holo', lvl: 1, fr: 'Hologramme', en: 'Hologram', mode: 'dark', fx: 'holo', bg: '#04050d', s1: '#0a0c1c', s2: '#11142a', line: '#1f2442', ink: '#eef3ff', muted: '#8f97c0', a: '#00e5ff', a2: '#b44bff', h1: '#050716', h2: '#160f42' },
 { id: 'snow', lvl: 1, fr: 'Neige', en: 'Snow', mode: 'light', bg: '#f2f5fa', s1: '#ffffff', s2: '#eef2f8', line: '#dbe2ec', ink: '#111722', muted: '#5b6577', a: '#1f6fe0', a2: '#6a3fc1', h1: '#13305f', h2: '#1f4f9a' },
@@ -2135,7 +2157,11 @@ const THEMES = [
 { id: 'crepuscule', lvl: 100, loot: 'th_pinkdusk', fr: 'Crépuscule rose', en: 'Pink Dusk', mode: 'dark', bg: '#110710', s1: '#1c0d1a', s2: '#261223', line: '#40203a', ink: '#fff0f7', muted: '#c79ab4', a: '#ff7aa8', a2: '#ffb36b', h1: '#180a16', h2: '#4a1636' },
 { id: 'foretnoire', lvl: 100, loot: 'th_darkforest', fr: 'Forêt noire', en: 'Black Forest', mode: 'dark', bg: '#040805', s1: '#0b130c', s2: '#111b12', line: '#1e3020', ink: '#eefbea', muted: '#90ab8e', a: '#9cff57', a2: '#3fd0a0', h1: '#060c07', h2: '#163a1a' },
 { id: 'tempete', lvl: 100, loot: 'th_thunder', fr: 'Tempête d\'éclairs', en: 'Thunderstorm', mode: 'dark', fx: 'aura', bg: '#04050c', s1: '#0b0e1c', s2: '#11152a', line: '#222a4a', ink: '#f1f4ff', muted: '#9aa3c6', a: '#ffe14d', a2: '#4d8dff', h1: '#060816', h2: '#1a2250' },
-{ id: 'empereur', lvl: 100, loot: 'th_emperor', fr: 'Empereur céleste', en: 'Celestial Emperor', mode: 'dark', fx: 'aura', bg: '#05070b', s1: '#0c1018', s2: '#121825', line: '#2a3348', ink: '#fbfdff', muted: '#a8b3c8', a: '#fff1c4', a2: '#6fe3ff', h1: '#080b12', h2: '#22304a' }
+{ id: 'empereur', lvl: 100, loot: 'th_emperor', fr: 'Empereur céleste', en: 'Celestial Emperor', mode: 'dark', fx: 'aura', bg: '#05070b', s1: '#0c1018', s2: '#121825', line: '#2a3348', ink: '#fbfdff', muted: '#a8b3c8', a: '#fff1c4', a2: '#6fe3ff', h1: '#080b12', h2: '#22304a' },
+{ id: 'nuitneige', lvl: 100, loot: 'th_xmas_snow', fr: 'Nuit enneigée', en: 'Snowy Night', mode: 'dark', xmas: 1, orn: ['#bfe3ff', '#ffffff', '#7fa8ff'], bg: '#060a14', s1: '#0d1424', s2: '#131c31', line: '#22304d', ink: '#eef4ff', muted: '#9aa9c6', a: '#bfe3ff', a2: '#7fa8ff', h1: '#081024', h2: '#16294f' },
+{ id: 'sapin', lvl: 100, loot: 'th_xmas_tree', fr: 'Sapin enchanté', en: 'Enchanted Tree', mode: 'dark', fx: 'aura', xmas: 1, orn: ['#e8334f', '#ffd36b', '#ffffff'], bg: '#06110b', s1: '#0d1d14', s2: '#13281c', line: '#1f3d2b', ink: '#f1fbf4', muted: '#93b3a0', a: '#ffd36b', a2: '#e8334f', h1: '#071a0e', h2: '#0f3a20' },
+{ id: 'aurorenoel', lvl: 100, loot: 'th_xmas_aurora', fr: 'Aurore de Noël', en: 'Christmas Aurora', mode: 'dark', fx: 'aura', xmas: 1, orn: ['#ff4a6a', '#3cff9a', '#ffd36b'], bg: '#05080a', s1: '#0b1214', s2: '#10191c', line: '#1e2f33', ink: '#f0fbf6', muted: '#94b0a8', a: '#3cff9a', a2: '#ff4a6a', h1: '#061012', h2: '#123029' },
+{ id: 'etoilenord', lvl: 100, loot: 'th_xmas_star', fr: 'Étoile du Nord', en: 'North Star', mode: 'dark', fx: 'aura', xmas: 1, orn: ['#ffe7a3', '#ffffff', '#9fc3ff'], bg: '#05060c', s1: '#0c0f1a', s2: '#121727', line: '#262f4a', ink: '#fffaf0', muted: '#b2b6c8', a: '#ffe7a3', a2: '#ffffff', h1: '#080a14', h2: '#262a4a' }
 ].sort((a, b) => a.lvl - b.lvl);
 const AV_LVL = { flame: 2, rocket: 3, dumbbell: 4, heart: 5, shield: 6, moon: 7, compass: 9, kettlebell: 11, sword: 13, trend: 14, wave: 16, book: 17,
 leaf: 20, diamond: 24, controller: 27, crown: 33, headphones: 36, planet: 44, summit: 55, atom: 60, star: 75, infinity: 90 };
@@ -2154,7 +2180,7 @@ const sp = special(kind, id);
 if (sp) return sp.inst ? !!S.installed : lootHas(sp.loot);
 return (lvl ?? ppStats().level) >= reqLevel(kind, id);
 };
-const lockTxt = (kind, id) => { const sp = special(kind, id); return sp ? t(sp.inst ? 'in.fr.lock' : 'lt.lock') : t('rw.locked', { n: reqLevel(kind, id) }); };
+const lockTxt = (kind, id) => { const sp = special(kind, id); return sp ? t(sp.inst ? 'in.fr.lock' : ADV_TH.includes(sp.loot) ? 'adv.lock' : 'lt.lock') : t('rw.locked', { n: reqLevel(kind, id) }); };
 const byLvl = (kind, list, id = x => x) => list.slice().sort((a, b) => reqLevel(kind, id(a)) - reqLevel(kind, id(b)));
 const frameName = id => id === 'none' ? t('fm.none') : L(RANKS.find(r => r.id === id) || FRAME_X.find(f => f.id === id) || RANKS[0], '');
 const themeName = id => L(THEMES.find(th => th.id === id) || THEMES[0], '');
@@ -2174,7 +2200,7 @@ return `<svg class="emblem ${cls}" viewBox="0 0 48 48" role="img" aria-label="${
 + (i >= 9 ? `<path d="M17.5 7.5l3 2.2L24 4.5l3.5 5.2 3-2.2-1.2 5.2H18.7z" fill="${i === 10 ? '#ffd36b' : '#fff0b0'}" stroke="rgba(0,0,0,.25)" stroke-width=".6" stroke-linejoin="round"/>` : '')
 + '</svg>';
 }
-const themePreview = (th, cls = '') => `<span class="th-prev ${cls}${th.fx ? ' ' + th.fx : ''}" style="background:linear-gradient(180deg, ${th.h2}, ${th.bg} 90%)"><svg viewBox="0 0 60 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34L17 13l8 9 11-15 24 27z" fill="${th.a}" opacity=".85"/><path d="M0 34l11-8 9 5 12-9 13 8 15-6v10z" fill="${th.s1}"/></svg><i style="background:linear-gradient(90deg, ${th.a}, ${th.a2})"></i></span>`;
+const themePreview = (th, cls = '') => `<span class="th-prev ${cls}${th.fx ? ' ' + th.fx : ''}${th.xmas ? ' xmas' : ''}" style="background:linear-gradient(180deg, ${th.h2}, ${th.bg} 90%)"><svg viewBox="0 0 60 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34L17 13l8 9 11-15 24 27z" fill="${th.a}" opacity=".85"/><path d="M0 34l11-8 9 5 12-9 13 8 15-6v10z" fill="${th.s1}"/></svg><i style="background:linear-gradient(90deg, ${th.a}, ${th.a2})"></i></span>`;
 const weekStart = () => { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return dkey(d); };
 function ppByDay() {
 const act = {}, add = (k, n) => { act[k] = (act[k] || 0) + n; }, tk = today();
@@ -2673,6 +2699,7 @@ if (pct(g) < 1 && daysBetween(last || g.created, tk) >= 7) mk('piggy', g, 'depos
 for (const g of S.goals.filter(x => x.type === 'quit')) mk('clean', g, null);
 return out.find(c => !recent.has(coachKey(c))) || null;
 }
+const isSportQ = x => x.c === 'sport' || x.coach === 'record' || x.t === 'tuto_steps';
 function ensureQuests() {
 const q = qs(), tk = today();
 if (q.day === tk && Array.isArray(q.list)) return;
@@ -2693,14 +2720,19 @@ if (!list.length) { const special = redeemQuest() || examQuest(tier); if (specia
 if (coach) { list.push(coach); diffs.splice(diffs.indexOf(coach.diff) >= 0 ? diffs.indexOf(coach.diff) : 0, 1); }
 const nr = nextRank(ctx.lvl), trial = nr && nr.lvl - ctx.lvl <= 1;
 const used = new Set();
+let needSport = !list.some(isSportQ);
+const devCats = cats.filter(c => c !== 'sport');
 for (const diff of diffs) {
 let qq = null, tries = 0;
+const sport = needSport;
 while (!qq && tries++ < 8) {
-const left = cats.filter(c => !used.has(c)); if (!left.length) used.clear();
-const cat = pickW(rnd, left.length ? left : cats, c => w[c]); used.add(cat);
+if (sport) { qq = drawFrom('sport', ctx, Math.max(1, Math.min(5, tierInfo.tf + diff - 2)), diff, rnd, avoid); continue; }
+const left = devCats.filter(c => !used.has(c)); if (!left.length) used.clear();
+const cat = pickW(rnd, left.length ? left : devCats, c => w[c]); used.add(cat);
 qq = drawFrom(cat, ctx, Math.max(1, Math.min(5, tierInfo.tf + diff - 2)), diff, rnd, avoid);
 }
 if (!qq) continue;
+if (sport) needSport = false;
 avoid.add(qq.t);
 if (diff === 3 && trial) { qq.trial = true; qq.xp = QXP.trial; }
 list.push(qq);
@@ -2719,9 +2751,11 @@ let extra = false;
 if ((q.rerolls || 0) >= 1) { if (S.loot && S.loot.rr > 0) extra = true; else { SFX.play('error'); toast(t('q.reroll.none')); return; } }
 const old = q.list[i], ctx = questCtx(), { tf: tier } = questTier(ctx.lvl), rnd = rngOf(today() + 'r' + Date.now());
 const avoid = new Set(q.list.map(x => x.t).filter(Boolean)); avoid.recent = new Set();
-const w = catWeights(ctx), cats = Object.keys(w).filter(c => c !== old.c && !q.list.some(x => x.c === c));
+const w = catWeights(ctx), sportOld = isSportQ(old);
+const cats = sportOld ? ['sport'] : Object.keys(w).filter(c => c !== 'sport' && c !== old.c && !q.list.some(x => x.c === c));
+const anyDev = Q.CATS.filter(c => c !== 'sport');
 let nq = null, tries = 0;
-while (!nq && tries++ < 8) nq = drawFrom(pickW(rnd, cats.length ? cats : Q.CATS, c => w[c] || .2), ctx, Math.max(1, Math.min(5, tier + old.diff - 2)), old.diff, rnd, avoid);
+while (!nq && tries++ < 8) nq = drawFrom(pickW(rnd, cats.length ? cats : anyDev, c => w[c] || .2), ctx, Math.max(1, Math.min(5, tier + old.diff - 2)), old.diff, rnd, avoid);
 if (!nq) return;
 if (old.trial) { nq.trial = true; nq.xp = QXP.trial; }
 q.list[i] = nq; q.rerolls = (q.rerolls || 0) + 1; if (extra) S.loot.rr--;
@@ -3428,9 +3462,24 @@ const fmtDateY = k => { const d = parseKey(k); return fr1(d.toLocaleDateString(S
 function moneyLogDays() { const m = mon(), s = new Set(m.tx.map(x => x.d)); for (const k in m.zero) if (m.zero[k]) s.add(k); return s; }
 const spentIn = (from, to) => r2(mon().tx.filter(x => x.d >= from && x.d <= to).reduce((s, x) => s + x.a, 0));
 const weekEnd = ws => dkey(addDays(parseKey(ws), 6));
+const budMonth = () => mon().per === 'month';
+const monthStart = (k = today()) => k.slice(0, 8) + '01';
+const monthEnd = ms => { const d = parseKey(ms); return dkey(new Date(d.getFullYear(), d.getMonth() + 1, 0)); };
+const perStart = () => budMonth() ? monthStart() : weekStart();
+const perEnd = ps => budMonth() ? monthEnd(ps) : weekEnd(ps);
+const tb = (k, v) => t(budMonth() ? k + '.m' : k, v);
 function budgetWeeksOk() {
 const m = mon(); if (!m.budget) return 0;
 const days = [...moneyLogDays()]; let n = 0;
+if (budMonth()) {
+const now = new Date();
+for (let i = 1; i <= 6; i++) {
+const ms = dkey(new Date(now.getFullYear(), now.getMonth() - i, 1)), me = monthEnd(ms);
+if (m.since && me < m.since) break;
+if (days.filter(k => k >= ms && k <= me).length >= 8 && spentIn(ms, me) <= m.budget) n++;
+}
+return n;
+}
 for (let i = 1; i <= 12; i++) {
 const ws = dkey(addDays(parseKey(weekStart()), -7 * i)), we = weekEnd(ws);
 if (m.since && we < m.since) break;
@@ -3441,10 +3490,10 @@ return n;
 const H48 = 48 * 3600e3;
 const wishRipe = w => Date.now() - w.t0 >= H48;
 function vaultSummary() {
-const m = mon(), ws = weekStart();
+const m = mon(), ws = perStart();
 return { jars: r2(S.goals.filter(g => g.type === 'save').reduce((s, g) => s + saveTotal(g), 0)),
 saved: r2(m.wish.filter(w => w.st === 'skip').reduce((s, w) => s + w.p, 0)),
-left: m.budget ? r2(m.budget - spentIn(ws, weekEnd(ws))) : null,
+left: m.budget ? r2(m.budget - spentIn(ws, perEnd(ws))) : null,
 ripe: m.wish.filter(w => w.st === 'wait' && wishRipe(w)).length };
 }
 const vaultUsed = () => { const m = mon(); return (S.interests || []).includes('money') || S.goals.some(g => g.type === 'save') || !!m.budget || m.tx.length > 0 || m.wish.length > 0 || Object.keys(m.lessons).length > 0; };
@@ -3516,7 +3565,7 @@ const vt = VAULT_TABS.includes(S.vaultTab) ? S.vaultTab : 'proj', v = vaultSumma
 const body = { proj: vaultProj, budget: vaultBudget, wish: vaultWish, academy: vaultAcademy }[vt]();
 sheetView(`<div class="sheet-head"><div class="emoji vault-ico">${IC.vault}</div><h2>${esc(t('v.title'))}</h2><button type="button" class="icon-btn" id="closeV" aria-label="${esc(t('close'))}">✕</button></div>
       <div class="rp-mini v-mini"><div><b class="num">${esc(money(v.jars))}</b><small>${esc(t('v.s.jars'))}</small></div>
-        <div><b class="num${v.left != null && v.left < 0 ? ' neg' : ''}">${v.left == null ? '—' : esc(money(v.left))}</b><small>${esc(t('v.s.left'))}</small></div>
+        <div><b class="num${v.left != null && v.left < 0 ? ' neg' : ''}">${v.left == null ? '—' : esc(money(v.left))}</b><small>${esc(tb('v.s.left'))}</small></div>
         <div><b class="num">${esc(money(v.saved))}</b><small>${esc(t('v.s.saved'))}</small></div></div>
       <div class="seg v-seg" role="tablist" aria-label="${esc(t('v.title'))}">${VAULT_TABS.map(k => `<button type="button" role="tab" data-vtab="${k}" aria-selected="${k === vt}"><span aria-hidden="true">${VT_ICO[k]}</span>${esc(t('v.tab.' + k))}${k === 'wish' && v.ripe ? '<i class="v-dot"></i>' : ''}</button>`).join('')}</div>
       <div class="v-body">${body}</div>
@@ -3540,18 +3589,19 @@ $('#vNewJar').onclick = () => pickTemplate('save');
 function vaultBudget() {
 const m = mon(), c = cur();
 if (!m.budget || S.vaultEdit) {
-const P = [5, 10, 15, 20, 30, 50];
-return `<div class="card v-setup"><b class="v-q">${esc(t('v.b.q'))}</b><p class="muted" style="margin:0">${esc(t('v.b.d'))}</p>
+const P = budMonth() ? [20, 40, 60, 80, 100, 150] : [5, 10, 15, 20, 30, 50];
+return `<div class="card v-setup"><div class="seg v-per" role="tablist">${['week', 'month'].map(k => `<button type="button" role="tab" data-vper="${k}" aria-selected="${(k === 'month') === budMonth()}">${esc(t('v.per.' + k))}</button>`).join('')}</div>
+        <b class="v-q">${esc(tb('v.b.q'))}</b><p class="muted" style="margin:0">${esc(tb('v.b.d'))}</p>
         <div class="chips">${P.map(n => `<button type="button" class="chip num" data-vb="${n}" aria-pressed="${m.budget === n}">${esc(money(n))}</button>`).join('')}</div>
         <form class="inline-form" id="vbForm"><input id="vbIn" type="text" min="1" step="any" inputmode="decimal" placeholder="${esc(t('v.b.other', { c }))}" value="${m.budget && !P.includes(m.budget) ? m.budget : ''}"><button class="btn" type="submit">${esc(t('v.b.set'))}</button></form>
         <div class="field">${esc(t('v.cur'))}<div class="chips">${MO.CURS.map(x => `<button type="button" class="chip" data-vcur="${esc(x)}" aria-pressed="${x === c}">${esc(x)}</button>`).join('')}</div></div>
         ${m.budget ? `<button type="button" class="btn subtle" id="vbCancel">${esc(t('cancel'))}</button>` : ''}</div>`;
 }
-const ws = weekStart(), we = weekEnd(ws), tk = today(), spent = spentIn(ws, we), left = r2(m.budget - spent), p = spent / m.budget, dl = daysBetween(tk, we) + 1;
+const ws = perStart(), we = perEnd(ws), tk = today(), spent = spentIn(ws, we), left = r2(m.budget - spent), p = spent / m.budget, dl = daysBetween(tk, we) + 1;
 const wk = m.tx.filter(x => x.d >= ws && x.d <= we), logged = moneyLogDays().has(tk), catOf = id => MO.CATS.find(x => x.id === id) || MO.CATS[MO.CATS.length - 1];
 const selCat = MO.CATS.some(x => x.id === S.vaultCat) ? S.vaultCat : MO.CATS[0].id;
-let h = `<div class="card v-gauge${left < 0 ? ' over' : ''}"><div class="row between"><span class="section-title" style="margin:0">${esc(t('v.b.week'))}</span><button type="button" class="icon-btn v-edit" id="vbEdit" aria-label="${esc(t('v.b.edit'))}" title="${esc(t('v.b.edit'))}">${IC.edit}</button></div>
-      <div class="v-left"><b class="big-num num">${esc(money(Math.abs(left)))}</b><span>${esc(t(left >= 0 ? 'v.b.left' : 'v.b.over'))}</span></div>
+let h = `<div class="card v-gauge${left < 0 ? ' over' : ''}"><div class="row between"><span class="section-title" style="margin:0">${esc(tb('v.b.week'))}</span><button type="button" class="icon-btn v-edit" id="vbEdit" aria-label="${esc(t('v.b.edit'))}" title="${esc(t('v.b.edit'))}">${IC.edit}</button></div>
+      <div class="v-left"><b class="big-num num">${esc(money(Math.abs(left)))}</b><span>${esc(tb(left >= 0 ? 'v.b.left' : 'v.b.over'))}</span></div>
       <div class="bar ${left < 0 ? 'over' : p < .75 ? 'good' : 'warn'}"><i style="width:${Math.min(100, p * 100).toFixed(1)}%"></i></div>
       <small class="muted num">${esc(t('v.b.spent', { s: money(spent), b: money(m.budget) }))}${left > 0 && dl > 1 ? ' · ' + esc(t('v.b.perday', { n: money(r2(left / dl)) })) : ''}</small></div>
       <form class="card v-add" id="vAdd"><span class="section-title" style="margin:0">${esc(t('v.b.add'))}</span>
@@ -3565,10 +3615,11 @@ h += `<div class="card"><span class="section-title" style="margin:0">${esc(t('v.
         <div class="v-stack">${by.map(o => `<i style="width:${(o.s / spent * 100).toFixed(1)}%;background:${o.x.c}" title="${esc(L(o.x, ''))}"></i>`).join('')}</div>
         <div class="v-legend">${by.map(o => `<div><span><i style="background:${o.x.c}"></i>${o.x.e} ${esc(L(o.x, ''))}</span><b class="num">${esc(money(o.s))} <small class="muted">${Math.round(o.s / spent * 100)} %</small></b></div>`).join('')}</div></div>`;
 }
-h += `<div class="card"><span class="section-title" style="margin:0">${esc(t('v.b.list'))}</span>${wk.length ? `<div class="history">${wk.slice().reverse().map(x => `<div><span>${catOf(x.c).e} ${esc(x.n || L(catOf(x.c), ''))} <small class="muted">· ${esc(fmtDate(x.d))}</small></span><span class="row" style="gap:10px"><b class="num">${esc(money(x.a))}</b><button type="button" class="tx-del" data-txdel="${x.id}" aria-label="${esc(t('v.del'))}">✕</button></span></div>`).join('')}</div>` : `<p class="muted" style="margin:0">${esc(t('v.b.none'))}</p>`}</div>`;
-const weeks = [3, 2, 1, 0].map(i => { const s0 = dkey(addDays(parseKey(ws), -7 * i)); return { ws: s0, s: spentIn(s0, weekEnd(s0)) }; });
+h += `<div class="card"><span class="section-title" style="margin:0">${esc(tb('v.b.list'))}</span>${wk.length ? `<div class="history">${wk.slice().reverse().map(x => `<div><span>${catOf(x.c).e} ${esc(x.n || L(catOf(x.c), ''))} <small class="muted">· ${esc(fmtDate(x.d))}</small></span><span class="row" style="gap:10px"><b class="num">${esc(money(x.a))}</b><button type="button" class="tx-del" data-txdel="${x.id}" aria-label="${esc(t('v.del'))}">✕</button></span></div>`).join('')}</div>` : `<p class="muted" style="margin:0">${esc(tb('v.b.none'))}</p>`}</div>`;
+const now = new Date(), lbl = k => budMonth() ? fr1(parseKey(k).toLocaleDateString(S.lang === 'fr' ? 'fr-FR' : 'en-US', { month: 'short' })) : fmtDate(k);
+const weeks = [3, 2, 1, 0].map(i => { const s0 = budMonth() ? dkey(new Date(now.getFullYear(), now.getMonth() - i, 1)) : dkey(addDays(parseKey(ws), -7 * i)); return { ws: s0, s: spentIn(s0, perEnd(s0)) }; });
 const top = Math.max(m.budget * 1.2, ...weeks.map(w => w.s));
-h += `<div class="card"><span class="section-title" style="margin:0">${esc(t('v.b.weeks'))}</span><div class="v-weeks">${weeks.map(w => `<div class="v-wk${w.s > m.budget ? ' over' : ''}${w.ws === ws ? ' now' : ''}"><span class="v-col"><b class="num">${esc(money(w.s))}</b><i style="height:${Math.max(2, w.s / top * 86).toFixed(1)}px"></i></span><small>${esc(fmtDate(w.ws))}</small></div>`).join('')}<span class="v-bline" style="bottom:calc(22px + ${(m.budget / top * 86).toFixed(1)}px)"><em>${esc(money(m.budget))}</em></span></div></div>`;
+h += `<div class="card"><span class="section-title" style="margin:0">${esc(tb('v.b.weeks'))}</span><div class="v-weeks">${weeks.map(w => `<div class="v-wk${w.s > m.budget ? ' over' : ''}${w.ws === ws ? ' now' : ''}"><span class="v-col"><b class="num">${esc(money(w.s))}</b><i style="height:${Math.max(2, w.s / top * 86).toFixed(1)}px"></i></span><small>${esc(lbl(w.ws))}</small></div>`).join('')}<span class="v-bline" style="bottom:calc(22px + ${(m.budget / top * 86).toFixed(1)}px)"><em>${esc(money(m.budget))}</em></span></div></div>`;
 return h;
 }
 function bindVaultBudget() {
@@ -3577,11 +3628,12 @@ const setBudget = n => {
 if (!(n > 0)) { SFX.play('error'); return; }
 const before = ppStats().total;
 m.budget = r2(n); if (!m.since) m.since = today(); S.vaultEdit = false; save(); SFX.play('equip');
-render(); openVault(); rewardFeedback(before, t('v.b.ok', { a: money(m.budget) }));
+render(); openVault(); rewardFeedback(before, tb('v.b.ok', { a: money(m.budget) }));
 };
 sheet.querySelectorAll('[data-vb]').forEach(b => b.onclick = () => setBudget(+b.dataset.vb));
 const bf = $('#vbForm'); if (bf) bf.onsubmit = e => { e.preventDefault(); setBudget(numVal($('#vbIn').value)); };
 sheet.querySelectorAll('[data-vcur]').forEach(b => b.onclick = () => { m.cur = b.dataset.vcur; save(); SFX.play('select'); vaultRefresh(); });
+sheet.querySelectorAll('[data-vper]').forEach(b => b.onclick = () => { m.per = b.dataset.vper; if (m.budget) S.vaultEdit = true; save(); SFX.play('select'); vaultRefresh(); });
 const bc = $('#vbCancel'); if (bc) bc.onclick = () => { S.vaultEdit = false; openVault(null, 'close'); };
 const be = $('#vbEdit'); if (be) be.onclick = () => { S.vaultEdit = true; openVault(null, 'open'); };
 sheet.querySelectorAll('[data-vcat]').forEach(b => b.onclick = () => { S.vaultCat = b.dataset.vcat; sheet.querySelectorAll('[data-vcat]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); SFX.play('tick'); });
@@ -3590,13 +3642,13 @@ if (add) add.onsubmit = e => {
 e.preventDefault();
 const a = numVal($('#vAmt').value);
 if (!Number.isFinite(a) || a <= 0) { SFX.play('error'); $('#vAmt').focus(); return; }
-const before = ppStats().total, tk = today(), ws = weekStart(), wasOver = spentIn(ws, weekEnd(ws)) > m.budget;
+const before = ppStats().total, tk = today(), ws = perStart(), wasOver = spentIn(ws, perEnd(ws)) > m.budget;
 m.tx.push({ id: uid(), d: tk, a: r2(a), c: MO.CATS.some(x => x.id === S.vaultCat) ? S.vaultCat : MO.CATS[0].id, n: $('#vNote').value.trim().slice(0, 40) });
 delete m.zero[tk];
 markActivity(); save(); checkBadges(); SFX.play('coin');
-const over = spentIn(ws, weekEnd(ws)) > m.budget;
+const over = spentIn(ws, perEnd(ws)) > m.budget;
 vaultRefresh(); rewardFeedback(before, t('v.b.added', { a: money(a) }));
-if (over && !wasOver) setTimeout(() => { toast('⚠️ ' + t('v.b.warn')); SFX.play('error'); }, 700);
+if (over && !wasOver) setTimeout(() => { toast('⚠️ ' + tb('v.b.warn')); SFX.play('error'); }, 700);
 };
 const z = $('#vZero');
 if (z) z.onclick = () => { const before = ppStats().total; m.zero[today()] = true; markActivity(); save(); checkBadges(); SFX.play('check'); buzz(14); vaultRefresh(); rewardFeedback(before, t('v.b.zeroDone')); };
@@ -3648,7 +3700,7 @@ const w = find(b.dataset.wbuy); if (!w) return;
 Object.assign(w, { st: 'buy', at: today() });
 if (m.budget && w.p > 0) { m.tx.push({ id: uid(), d: today(), a: w.p, c: 'other', n: w.n }); delete m.zero[today()]; }
 save(); SFX.play('select');
-vaultRefresh(); toast('🛍️ ' + t('v.w.bought') + (m.budget && w.p > 0 ? ' ' + t('v.w.boughtB') : ''));
+vaultRefresh(); toast('🛍️ ' + t('v.w.bought') + (m.budget && w.p > 0 ? ' ' + tb('v.w.boughtB') : ''));
 });
 }
 function vaultAcademy() {
@@ -3750,6 +3802,9 @@ Object.assign(T.fr, {
 'v.b.week': 'Budget de la semaine', 'v.b.edit': 'Modifier', 'v.b.left': 'il te reste jusqu\'à dimanche', 'v.b.over': 'de dépassement cette semaine', 'v.b.spent': '{s} dépensés sur {b}', 'v.b.perday': 'environ {n} par jour',
 'v.b.add': 'Ajouter une dépense', 'v.b.note': 'Quoi ? (facultatif)', 'v.b.zero': 'Rien dépensé aujourd\'hui', 'v.b.zeroOk': '✓ Journée sans dépense notée', 'v.b.zeroDone': 'Journée sans dépense : bien joué !',
 'v.b.where': 'Où part ton argent', 'v.b.list': 'Cette semaine', 'v.b.none': 'Aucune dépense notée cette semaine.', 'v.b.weeks': 'Les 4 dernières semaines', 'v.b.added': 'Dépense notée : {a}',
+'v.per.week': 'Par semaine', 'v.per.month': 'Par mois', 'v.b.q.m': 'Combien tu peux dépenser par mois ?', 'v.b.d.m': 'Ton budget du mois, du 1er au dernier jour. Tu pourras le changer quand tu veux.',
+'v.b.week.m': 'Budget du mois', 'v.b.left.m': 'il te reste jusqu\'à la fin du mois', 'v.b.over.m': 'de dépassement ce mois-ci', 'v.b.list.m': 'Ce mois-ci', 'v.b.none.m': 'Aucune dépense notée ce mois-ci.',
+'v.b.weeks.m': 'Les 4 derniers mois', 'v.b.ok.m': 'Budget fixé : {a} par mois', 'v.b.warn.m': 'Tu as dépassé ton budget du mois.', 'v.s.left.m': 'reste ce mois-ci', 'v.w.boughtB.m': 'Ajouté à ton budget du mois.',
 'v.b.ok': 'Budget fixé : {a} par semaine', 'v.b.warn': 'Tu as dépassé ton budget de la semaine.', 'v.b.del.q': 'Supprimer cette dépense ?',
 'v.w.saved': 'Argent sauvé grâce aux 48 h', 'v.w.savedN': 'Envies abandonnées : {n}', 'v.w.add': 'Une envie ? Mets-la sous clé', 'v.w.d': 'Elle reste verrouillée 48 h. Ensuite, tu décides à tête reposée.',
 'v.w.name': 'Ce que tu veux acheter', 'v.w.price': 'Prix ({c})', 'v.w.lock': 'Verrouiller 48 h', 'v.w.locked': 'Sous clé pour 48 h : on en reparle après-demain.',
@@ -3764,7 +3819,7 @@ Object.assign(T.fr, {
 'l.again': 'Déjà validée : tu la connais par cœur.', 'l.lose': 'Presque ! {s}/{t}', 'l.loseD': 'Il faut tout juste pour valider la leçon. Relis-la et retente.', 'l.retry': 'Recommencer le quiz', 'l.reread': 'Relire la leçon',
 'l.back': 'Retour à l\'Académie', 'l.done': 'Leçon de l\'Académie validée',
 'b.piggy': 'Tirelire lancée', 'b.piggy.d': 'Ton premier dépôt dans une tirelire projet', 'b.funded': 'Projet financé', 'b.funded.d': 'Une tirelire remplie à 100 %',
-'b.resist': 'Sang-froid', 'b.resist.d': '3 envies abandonnées après 48 h', 'b.budgetok': 'Gestionnaire', 'b.budgetok.d': 'Une semaine entière sous ton budget (au moins 3 jours notés)',
+'b.resist': 'Sang-froid', 'b.resist.d': '3 envies abandonnées après 48 h', 'b.budgetok': 'Gestionnaire', 'b.budgetok.d': 'Une semaine (ou un mois) entière sous ton budget, en notant tes dépenses',
 'b.graduate': 'Diplômé', 'b.graduate.d': 'Toutes les leçons de l\'Académie de l\'argent'
 });
 Object.assign(T.en, {
@@ -3785,6 +3840,9 @@ Object.assign(T.en, {
 'v.b.week': 'This week\'s budget', 'v.b.edit': 'Edit', 'v.b.left': 'left until Sunday', 'v.b.over': 'over budget this week', 'v.b.spent': '{s} spent of {b}', 'v.b.perday': 'about {n} a day',
 'v.b.add': 'Add an expense', 'v.b.note': 'What? (optional)', 'v.b.zero': 'Nothing spent today', 'v.b.zeroOk': '✓ No-spend day logged', 'v.b.zeroDone': 'No-spend day: nice one!',
 'v.b.where': 'Where your money goes', 'v.b.list': 'This week', 'v.b.none': 'No expenses logged this week.', 'v.b.weeks': 'Last 4 weeks', 'v.b.added': 'Expense logged: {a}',
+'v.per.week': 'Weekly', 'v.per.month': 'Monthly', 'v.b.q.m': 'How much can you spend per month?', 'v.b.d.m': 'Your monthly budget, from the 1st to the last day. You can change it anytime.',
+'v.b.week.m': 'This month\'s budget', 'v.b.left.m': 'left until the end of the month', 'v.b.over.m': 'over budget this month', 'v.b.list.m': 'This month', 'v.b.none.m': 'No expenses logged this month.',
+'v.b.weeks.m': 'Last 4 months', 'v.b.ok.m': 'Budget set: {a} per month', 'v.b.warn.m': 'You went over this month\'s budget.', 'v.s.left.m': 'left this month', 'v.w.boughtB.m': 'Added to this month\'s budget.',
 'v.b.ok': 'Budget set: {a} per week', 'v.b.warn': 'You went over this week\'s budget.', 'v.b.del.q': 'Delete this expense?',
 'v.w.saved': 'Money saved by the 48-hour rule', 'v.w.savedN': 'Wants dropped: {n}', 'v.w.add': 'Want something? Lock it', 'v.w.d': 'It stays locked for 48 hours. Then you decide with a clear head.',
 'v.w.name': 'What you want to buy', 'v.w.price': 'Price ({c})', 'v.w.lock': 'Lock 48 h', 'v.w.locked': 'Locked for 48 hours: let\'s talk again in two days.',
@@ -3799,7 +3857,7 @@ Object.assign(T.en, {
 'l.again': 'Already passed: you know it by heart.', 'l.lose': 'Almost! {s}/{t}', 'l.loseD': 'You need every answer right to pass. Read it again and retry.', 'l.retry': 'Retry the quiz', 'l.reread': 'Read again',
 'l.back': 'Back to the Academy', 'l.done': 'Academy lesson passed',
 'b.piggy': 'Jar started', 'b.piggy.d': 'Your first deposit into a project jar', 'b.funded': 'Project funded', 'b.funded.d': 'A jar filled to 100%',
-'b.resist': 'Cool head', 'b.resist.d': '3 wants dropped after 48 hours', 'b.budgetok': 'Money manager', 'b.budgetok.d': 'A full week under budget (at least 3 days logged)',
+'b.resist': 'Cool head', 'b.resist.d': '3 wants dropped after 48 hours', 'b.budgetok': 'Money manager', 'b.budgetok.d': 'A full week (or month) under budget, logging your expenses',
 'b.graduate': 'Graduate', 'b.graduate.d': 'Every Money Academy lesson'
 });
 function streakEndingAt(k) { let n = 0, d = parseKey(k); while (S.activity[dkey(d)]) { n++; d = addDays(d, -1); } return n; }
@@ -4103,7 +4161,7 @@ async function sha256(txt) { const b = await crypto.subtle.digest('SHA-256', new
 let aboutTaps = 0, aboutAt = 0;
 function creatorCard() {
 if (!creatorOn()) return '';
-const tools = [['sys', '🪟'], ['quests', '🎲'], ['urg', '⚠️'], ['level', '⬆️'], ['rank', '🛡️'], ['dgfloor', '🗝️'], ['dgwin', '🏆'], ['report', '📜'], ['intro', '✨']];
+const tools = [['sys', '🪟'], ['quests', '🎲'], ['urg', '⚠️'], ['level', '⬆️'], ['rank', '🛡️'], ['dgfloor', '🗝️'], ['dgwin', '🏆'], ['report', '📜'], ['intro', '✨'], ['adv', '🎄'], ['gift', '🎁']];
 return `<section class="card creator-card"><div class="row between"><h3>👑 ${esc(t('cr.title'))}</h3><span class="cr-chip">${esc(t('cr.on'))}</span></div>
       <p class="muted" style="margin:0;font-size:.88rem">${esc(t('cr.d'))}</p>
       <div class="field">${esc(t('cr.all'))}<div class="chips"><button type="button" class="chip" data-crall="1" aria-pressed="${creatorAll()}">${esc(t('cr.yes'))}</button><button type="button" class="chip" data-crall="0" aria-pressed="${!creatorAll()}">${esc(t('cr.no'))}</button></div></div>
@@ -4195,10 +4253,13 @@ else if (k === 'urg') {
 const it = ensureUrgent().list.find(x => !x.done); if (!it) return;
 it.s = Date.now() - 1000; it.e = it.s + URG.len; delete it.seen; save(); go();
 }
+else if (k === 'adv') { const a = adv(); if (!a) { toast(t('adv.over')); return; } a.open = {}; a.seed = 1 + Math.floor(Math.random() * 2147483000); save(); render(); toast('🎄 ' + t('cr.adv.ok')); openAdvent(); }
+else if (k === 'gift') { S.giftNoel = null; save(); noelGift(); }
 else if (k === 'intro') { SFX.unlock().then(() => { S.onboarded = false; save(); showWelcome(); }); }
 else if (k === 'off') confirmBox(t('cr.off.q'), t('cr.off'), () => { S.creator = null; save(); SFX.play('down'); render(); scheduleSync(); }, false);
 }
 Object.assign(T.fr, {
+'cr.adv': 'Calendrier à zéro', 'cr.adv.ok': 'Calendrier remis à zéro (nouveau tirage)', 'cr.gift': 'Revoir le cadeau de Noël',
 'cr.title': 'Mode créateur', 'cr.on': 'ACTIVÉ', 'cr.d': 'Réservé au créateur de PeakMind. Ton XP ne change pas, et le classement en ligne est en pause tant que ce mode est activé.',
 'cr.all': 'Tout débloquer (thèmes, avatars, cadres, titres)', 'cr.yes': 'Oui', 'cr.no': 'Non',
 'cr.sys': 'Fenêtre SYSTÈME', 'cr.quests': 'Nouvelles quêtes', 'cr.level': 'Célébration de niveau', 'cr.rank': 'Célébration de rang',
@@ -4208,6 +4269,7 @@ Object.assign(T.fr, {
 'cr.quests.ok': 'Nouvelles quêtes tirées', 'cr.dgfloor.ok': 'L\'étage du jour est de nouveau disponible'
 });
 Object.assign(T.en, {
+'cr.adv': 'Reset calendar', 'cr.adv.ok': 'Calendar reset (new draw)', 'cr.gift': 'See the Christmas gift again',
 'cr.title': 'Creator mode', 'cr.on': 'ON', 'cr.d': 'Reserved for PeakMind\'s creator. Your XP doesn\'t change, and the online leaderboard is paused while this mode is on.',
 'cr.all': 'Unlock everything (themes, avatars, frames, titles)', 'cr.yes': 'Yes', 'cr.no': 'No',
 'cr.sys': 'SYSTEM window', 'cr.quests': 'New quests', 'cr.level': 'Level-up celebration', 'cr.rank': 'Rank-up celebration',
@@ -4265,6 +4327,7 @@ const dz = root.querySelector('#dzGo'); if (dz) dz.onclick = () => { const q = v
 const go = root.querySelector('#gtOpen'); if (go) go.onclick = () => openGuide();
 const gc = root.querySelector('#gtClose'); if (gc) gc.onclick = () => { S.guideSeen = true; save(); SFX.play('close'); render(); };
 root.querySelectorAll('[data-lootopen]').forEach(b => b.onclick = () => { SFX.play('select'); openLoot(); });
+root.querySelectorAll('[data-advopen]').forEach(b => b.onclick = () => { SFX.play('select'); openAdvent(); });
 root.querySelectorAll('[data-dqdone]').forEach(b => b.onclick = () => confirmBox(t('lt.dark.q'), t('lt.dark.yes'), darkDone));
 }
 function bestStreakEver() { let best = 0, run = 0, prev = null; for (const k of Object.keys(S.activity).filter(k => S.activity[k]).sort()) { run = prev && daysBetween(prev, k) === 1 ? run + 1 : 1; best = Math.max(best, run); prev = k; } return best; }
@@ -4460,7 +4523,8 @@ const LOOT = [
 { id: 't_srank', r: 2, w: .5, k: 'title' }, { id: 't_limit', r: 2, w: .5, k: 'title' },
 { id: 'f_gold', r: 3, w: .25, k: 'frame' }, { id: 'th_emperor', r: 3, w: .3, k: 'theme' }, { id: 'th_crown', r: 3, w: .3, k: 'theme' }, { id: 'th_sovereign', r: 3, w: .3, k: 'theme' }, { id: 'th_system', r: 3, w: .3, k: 'theme' },
 { id: 'th_blackaurora', r: 3, w: .3, k: 'theme' }, { id: 'th_goldsummit', r: 3, w: .3, k: 'theme' }, { id: 'av_nova', r: 3, w: .25, k: 'avatar' },
-{ id: 't_elu', r: 3, w: .3, k: 'title' }, { id: 't_sovereign', r: 3, w: .2, k: 'title' }, { id: 't_beyond', r: 3, w: .2, k: 'title' }];
+{ id: 't_elu', r: 3, w: .3, k: 'title' }, { id: 't_sovereign', r: 3, w: .2, k: 'title' }, { id: 't_beyond', r: 3, w: .2, k: 'title' },
+{ id: 'th_xmas_snow', r: 1, w: 0, k: 'theme' }, { id: 'th_xmas_tree', r: 2, w: 0, k: 'theme' }, { id: 'th_xmas_aurora', r: 2, w: 0, k: 'theme' }, { id: 'th_xmas_star', r: 3, w: 0, k: 'theme' }];
 const LQ = 6, DARK_N = 10, SHARD_COST = [10, 20, 40, 80], DARK_XP = 40;
 const LOOT_REAL = { t_wake: ['title', 'awakened'], t_gate: ['title', 'gatebreaker'], t_srank: ['title', 'srank'], t_limit: ['title', 'limitless'],
 t_sovereign: ['title', 'sovereign'], t_beyond: ['title', 'beyond'], th_gate: ['theme', 'portail'], th_wake: ['theme', 'eveil'], th_sakura: ['theme', 'nuitsakura'],
@@ -4469,7 +4533,8 @@ th_sovereign: ['theme', 'souverain'], th_system: ['theme', 'systeme'], th_blacka
 t_hunter: ['title', 'chesthunter'], t_shadow: ['title', 'summitshadow'], t_elu: ['title', 'chosen'], f_dark: ['frame', 'dark'], f_gold: ['frame', 'goldchest'], th_dark: ['theme', 'tenebres'], th_crown: ['theme', 'couronne'],
 th_blackice: ['theme', 'glacenoire'], th_jade: ['theme', 'jade'], th_violetstorm: ['theme', 'oragevio'], th_nebula: ['theme', 'nebuleuse'], th_moonblade: ['theme', 'lamelune'], th_goldsummit: ['theme', 'sommetdore'],
 th_pinkdusk: ['theme', 'crepuscule'], th_darkforest: ['theme', 'foretnoire'], th_thunder: ['theme', 'tempete'], th_emperor: ['theme', 'empereur'],
-av_eye: ['avatar', 'eye'], av_gate: ['avatar', 'gate'], av_wings: ['avatar', 'wings'], av_nova: ['avatar', 'nova'] };
+av_eye: ['avatar', 'eye'], av_gate: ['avatar', 'gate'], av_wings: ['avatar', 'wings'], av_nova: ['avatar', 'nova'],
+th_xmas_snow: ['theme', 'nuitneige'], th_xmas_tree: ['theme', 'sapin'], th_xmas_aurora: ['theme', 'aurorenoel'], th_xmas_star: ['theme', 'etoilenord'] };
 const LOOT_EXCL = [...Object.keys(LOOT_REAL), ...Array.from({ length: LQ }, (_, i) => 'q' + (i + 1))];
 function loot() {
 if (!S.loot || typeof S.loot !== 'object') S.loot = { base: S.onboarded ? ppStats().level : 1, n: S.onboarded ? 1 : 0, open: 0, pity: 0, sh: 0, it: {}, rr: 0, dlog: {} };
@@ -4491,7 +4556,7 @@ const lootTag = id => t('lt.r' + lootRar(id)) + ' · ' + t('lt.k.' + (/^q\d+$/.t
 const shardCost = id => SHARD_COST[lootRar(id)];
 const DAILY_RARE = .42;
 const dailyReady = () => !!S.onboarded && loot().day !== today();
-const lootCount = () => S.onboarded ? loot().n + (dailyReady() ? 1 : 0) : 0;
+const lootCount = () => S.onboarded ? loot().n + (dailyReady() ? 1 : 0) + advDays().length : 0;
 const hoursToMidnight = () => { const m = new Date(); m.setHours(24, 0, 0, 0); return Math.max(1, Math.ceil((m - Date.now()) / 3600e3)); };
 function lootDraw(daily) {
 if (daily) {
@@ -4593,12 +4658,10 @@ return h;
 }
 function openLoot() { S.tab = 'loot'; saveUI(); closeSheet(); render(); window.scrollTo(0, 0); }
 function renderLoot() {
-const lo = loot(), st = ppStats(), dq = lo.dq ? 1 : 0;
-const fx = [];
-if (lootX2()) fx.push('⚡ ' + t('lt.fx.x2', { h: Math.max(1, Math.ceil((lo.x2 - Date.now()) / 3600e3)) }));
-if (fz().n) fx.push('❄️ ' + t('lt.fx.fz', { n: fz().n }));
-if (lo.rr) fx.push('↻ ' + t('lt.fx.rr', { n: lo.rr }));
-if (dq + lo.dqn) fx.push('🌑 ' + t('lt.fx.dark', { n: dq + lo.dqn }));
+const lo = loot(), st = ppStats(), dq = lo.dq ? 1 : 0, a = S.onboarded ? adv() : null;
+const tabs = ['chests', ...(a ? ['adv'] : []), 'shards', 'inv'];
+if (!tabs.includes(S.lootTab)) S.lootTab = a && advDays().length && !lo.n ? 'adv' : 'chests';
+const cur = S.lootTab, dr = dailyReady(), canSw = shardsCan();
 const own = LOOT_EXCL.filter(id => lootHas(id)).length;
 const isOn = id => { const [k, real] = LOOT_REAL[id] || []; return k === 'frame' ? S.frame === real : k === 'theme' ? S.skin === real : k === 'title' ? titleNow().id === real : k === 'avatar' ? !S.photo && S.avatar === real : false; };
 const prev = id => {
@@ -4624,31 +4687,46 @@ const qOwn = qs6.filter(lootHas), qRest = LQ - qOwn.length;
 const quotes = S.invAll ? qs6.map(q => lootHas(q) ? `<li class="own">${esc(t('lt.' + q))}</li>` : `<li class="muted">? ? ?</li>`).join('')
 : qOwn.map(q => `<li class="own">${esc(t('lt.' + q))}</li>`).join('') + (qRest ? `<li class="muted">? ? ? <small>(${esc(t('lt.rest', { n: qRest }))})</small></li>` : '');
 if (!S.invAll) hidden += Math.max(0, qRest - 1);
-const dr = dailyReady();
-view.innerHTML = `<div class="page-head"><h2>${esc(t('lt.title'))}</h2></div>
-      <button type="button" class="card loot-card lt-daily${dr ? '' : ' done'}" id="ltDaily"${dr ? '' : ' aria-disabled="true"'}><span class="loot-ico daily">${chestSvg(58)}</span>
+const badge = { chests: lo.n + (dr ? 1 : 0), adv: a ? advDays().length : 0, shards: canSw ? '!' : 0, inv: 0 };
+const sub = { chests: '', adv: '', shards: String(lo.sh), inv: own + '/' + LOOT_EXCL.length };
+const ico = { chests: '🎁', adv: '🎄', shards: '💎', inv: '🎒' };
+let body = '';
+if (cur === 'chests') {
+const fx = [];
+if (lootX2()) fx.push('⚡ ' + t('lt.fx.x2', { h: Math.max(1, Math.ceil((lo.x2 - Date.now()) / 3600e3)) }));
+if (fz().n) fx.push('❄️ ' + t('lt.fx.fz', { n: fz().n }));
+if (lo.rr) fx.push('↻ ' + t('lt.fx.rr', { n: lo.rr }));
+if (dq + lo.dqn) fx.push('🌑 ' + t('lt.fx.dark', { n: dq + lo.dqn }));
+body = `<button type="button" class="card loot-card lt-daily${dr ? '' : ' done'}" id="ltDaily"${dr ? '' : ' aria-disabled="true"'}><span class="loot-ico daily">${chestSvg(58)}</span>
         <span class="loot-txt"><b>${esc(t('lt.day.t'))}</b><small>${esc(t(dr ? 'lt.day.d' : 'lt.day.wait', { h: hoursToMidnight() }))}</small></span>
         ${dr ? `<span class="btn small-btn">${esc(t('lt.open'))}</span>` : `<span class="lt-soon num">${esc(t('lt.day.soon', { h: hoursToMidnight() }))}</span>`}</button>
       <section class="card lt-hero${lo.n ? ' has' : ''}">${chestSvg(120)}<b class="num">× ${lo.n}</b><span class="muted">${esc(t(lo.n ? (lo.n > 1 ? 'lt.wait.n' : 'lt.wait.1') : 'lt.none', { n: lo.n, l: st.level + 1 }))}</span>
         ${lo.n ? `<button type="button" class="btn block" id="ltOpen">${esc(t('lt.open'))}</button>` : ''}</section>
       ${fx.length ? `<div class="lt-fx">${fx.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}
+      ${canSw ? `<button type="button" class="card sh-tip" data-ltab="shards"><span aria-hidden="true">💎</span><span><b>${esc(t('lt.sh.tip'))}</b><small>${esc(t('lt.sh.tip.d', { n: lo.sh }))}</small></span><span class="vault-go" aria-hidden="true">›</span></button>` : ''}
       <details class="nw-more lt-more"><summary>${esc(t('lt.more'))}</summary>
       <div class="lt-odds"><span class="muted">${esc(t('lt.day.odds'))}</span>${[85, 15].map((pc, r) => `<span style="--rc:${RAR[r]}"><i></i>${esc(t('lt.r' + r))} ${pc} %</span>`).join('')}</div>
-      <div class="lt-odds"><span class="muted">${esc(t('lt.odds'))}</span>${[60, 25, 12, 3].map((pc, r) => `<span style="--rc:${RAR[r]}"><i></i>${esc(t('lt.r' + r))} ${pc} %</span>`).join('')}</div>
-      <p class="muted" style="margin:6px 0 0;font-size:.85rem">${esc(t('lt.rules'))}</p></details>
-      <div class="lt-row"><span>💎 ${esc(t('lt.shards', { n: lo.sh }))}</span>${LOOT_EXCL.some(id => !lootHas(id) && lo.sh >= shardCost(id)) ? `<button type="button" class="btn subtle" id="ltSwap">${esc(t('lt.swap'))}</button>` : ''}</div>
-      <section class="card inv-card"><div class="row between"><span class="section-title" style="margin:0">${esc(t('lt.inv'))}</span><b class="num inv-count">${own}/${LOOT_EXCL.length}</b></div>
+      <div class="lt-odds"><span class="muted">${esc(t('lt.odds'))}</span>${[60, 25, 12, 3].map((pc, r) => `<span style="--rc:${RAR[r]}"><i></i>${esc(t('lt.r' + r))} ${pc} %</span>`).join('')}</div>
+      <p class="muted" style="margin:6px 0 0;font-size:.85rem">${esc(t('lt.rules'))}</p></details>`;
+} else if (cur === 'adv') body = advPageHtml();
+else if (cur === 'shards') body = shardsHtml();
+else body = `<section class="card inv-card"><div class="row between"><span class="section-title" style="margin:0">${esc(t('lt.inv'))}</span><b class="num inv-count">${own}/${LOOT_EXCL.length}</b></div>
         <p class="muted" style="margin:0;font-size:.86rem">${esc(t('lt.inv.d'))}</p>
         ${group('frame', ids('frame'))}${group('avatar', ids('avatar'))}${group('theme', ids('theme'))}${group('title', ids('title'))}
         <div class="inv-group"><span class="inv-h">${esc(t('lt.k.quotes'))} <small class="num">${qOwn.length}/${LQ}</small></span><ul class="lt-quotes">${quotes}</ul></div>
         ${hidden > 0 || S.invAll ? `<button type="button" class="btn subtle block" id="invAll">${esc(S.invAll ? t('lt.less') : t('lt.all', { n: LOOT_EXCL.length }))}</button>` : ''}</section>`;
+view.innerHTML = `<div class="page-head"><h2>${esc(t('lt.title'))}</h2></div>
+      <div class="seg lt-seg" role="tablist" aria-label="${esc(t('lt.title'))}">${tabs.map(k => `<button type="button" role="tab" data-ltab="${k}" aria-selected="${k === cur}"><span class="lt-seg-i" aria-hidden="true">${ico[k]}</span>${esc(t('lt.tab.' + k))}${sub[k] ? `<small class="num">${esc(sub[k])}</small>` : ''}${badge[k] ? `<span class="seg-badge num">${badge[k]}</span>` : ''}</button>`).join('')}</div>
+      ${body}`;
+view.querySelectorAll('[data-ltab]').forEach(b => b.onclick = () => { if (S.lootTab === b.dataset.ltab) return; S.lootTab = b.dataset.ltab; saveUI(); SFX.play('select'); renderLoot(); });
 if ($('#invAll')) $('#invAll').onclick = () => { S.invAll = !S.invAll; saveUI(); SFX.play('select'); renderLoot(); };
 if ($('#ltOpen')) $('#ltOpen').onclick = () => lootOpen(false);
-$('#ltDaily').onclick = () => { if (dailyReady()) lootOpen(true); else { SFX.play('error'); toast(t('lt.day.wait', { h: hoursToMidnight() })); } };
-if ($('#ltSwap')) $('#ltSwap').onclick = openShardSwap;
+if ($('#ltDaily')) $('#ltDaily').onclick = () => { if (dailyReady()) lootOpen(true); else { SFX.play('error'); toast(t('lt.day.wait', { h: hoursToMidnight() })); } };
+if (cur === 'adv') bindAdvPage();
+if (cur === 'shards') bindShards();
 view.querySelectorAll('[data-inv]').forEach(b => b.onclick = () => {
 const id = b.dataset.inv, [k, real] = LOOT_REAL[id] || [];
-if (!lootHas(id)) { SFX.play('error'); toast(t('lt.lock')); return; }
+if (!lootHas(id)) { SFX.play('error'); toast(t(ADV_TH.includes(id) ? 'adv.lock' : 'lt.lock')); return; }
 if (k === 'avatar') {
 const go = () => { S.avatar = real; S.photo = ''; save(); SFX.play('equip'); toast(t('rw.equipped')); render(); scheduleSync(); };
 if (S.photo) confirmBox(t('rw.photo.q'), t('rw.photo.ok'), go, false); else go();
@@ -4656,6 +4734,31 @@ return;
 }
 if (k === 'frame') S.frame = real; else if (k === 'theme') S.skin = real; else if (k === 'title') S.title = real;
 save(); SFX.play('equip'); toast(t('rw.equipped')); render(); scheduleSync();
+});
+}
+const shardsMiss = () => LOOT_EXCL.filter(id => !lootHas(id) && !ADV_TH.includes(id));
+const shardsCan = () => S.onboarded && shardsMiss().some(id => loot().sh >= shardCost(id));
+function shardsHtml() {
+const lo = loot(), miss = shardsMiss(), can = miss.filter(id => lo.sh >= shardCost(id)).length;
+const cheapest = miss.length ? Math.min(...miss.map(shardCost)) : 0;
+const list = miss.slice().sort((x, y) => (lo.sh >= shardCost(y)) - (lo.sh >= shardCost(x)) || shardCost(x) - shardCost(y));
+return `<section class="card sh-hero"><span class="sh-gem" aria-hidden="true">💎</span><b class="big-num num">${lo.sh}</b><span class="sh-lbl">${esc(t('lt.sh.have'))}</span>
+        <ol class="sh-how"><li>${esc(t('lt.sh.s1'))}</li><li>${esc(t('lt.sh.s2'))}</li><li>${esc(t('lt.sh.s3'))}</li></ol>
+        <div class="lt-odds"><span class="muted">${esc(t('lt.sh.cost'))}</span>${SHARD_COST.map((c, r) => `<span style="--rc:${RAR[r]}"><i></i>${esc(t('lt.r' + r))} ${c}</span>`).join('')}</div></section>
+      <section class="card"><div class="row between"><span class="section-title" style="margin:0">${esc(t('lt.sh.shop'))}</span>${can ? `<span class="sh-can num">${esc(t('lt.sh.can', { n: can }))}</span>` : ''}</div>
+        ${!miss.length ? `<p class="muted" style="margin:0">${esc(t('lt.sh.all'))}</p>` : !can ? `<p class="muted" style="margin:0">${esc(t('lt.sh.need', { n: cheapest - lo.sh }))}</p>` : ''}
+        <div class="lt-grid">${list.map(id => { const c = shardCost(id), ok = lo.sh >= c;
+return `<button type="button" class="lt-item pick${ok ? '' : ' off'}" data-sw="${id}" aria-disabled="${!ok}" style="--rc:${RAR[lootRar(id)]}"><b>${esc(lootName(id))}</b><small>${esc(lootTag(id))}</small><span class="lt-cost num">💎 ${c}</span></button>`; }).join('')}</div></section>`;
+}
+function bindShards() {
+const lo = loot();
+view.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => {
+const id = b.dataset.sw, c = shardCost(id);
+if (lo.sh < c) { SFX.play('error'); toast(t('lt.swap.no', { n: c - lo.sh })); return; }
+confirmBox(t('lt.sh.q', { n: c, name: lootName(id) }), t('lt.swap'), () => {
+lo.sh -= c; lo.it[id] = today(); save();
+SFX.play('rankUp'); toast(t('lt.swap.ok', { name: lootName(id) })); render();
+}, false);
 });
 }
 function lootOpen(daily) {
@@ -4678,19 +4781,140 @@ if ($('#ltNext')) $('#ltNext').onclick = lootOpen;
 if ($('#ltOk')) $('#ltOk').onclick = () => { SFX.play('select'); closeSheet(); };
 }, 1500);
 }
-function openShardSwap() {
-const lo = loot(), miss = LOOT_EXCL.filter(id => !lootHas(id));
-openSheet(`<div class="sheet-head"><h2>${esc(t('lt.swap.t'))}</h2><button type="button" class="icon-btn" id="closeSw" aria-label="${esc(t('close'))}">✕</button></div>
-      <p class="muted" style="margin:0">${esc(t('lt.swap.d', { n: lo.sh }))}</p>
-      <div class="lt-grid">${lootSorted(miss).map(id => { const c = shardCost(id), ok = lo.sh >= c;
-return `<button type="button" class="lt-item pick${ok ? '' : ' off'}" data-sw="${id}" aria-disabled="${!ok}" style="--rc:${RAR[lootRar(id)]}"><b>${esc(lootName(id))}</b><small>${esc(lootTag(id))}</small><span class="lt-cost num">💎 ${c}</span></button>`; }).join('')}</div>`);
-$('#closeSw').onclick = closeSheet; onSheetClose = render;
-sheet.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => {
-const c = shardCost(b.dataset.sw); if (lo.sh < c) { SFX.play('error'); toast(t('lt.swap.no', { n: c - lo.sh })); return; }
-lo.sh -= c; lo.it[b.dataset.sw] = today(); save();
-SFX.play('rankUp'); toast(t('lt.swap.ok', { name: lootName(b.dataset.sw) })); openLoot(); render();
+function openShardSwap() { S.tab = 'loot'; S.lootTab = 'shards'; saveUI(); closeSheet(); render(); window.scrollTo(0, 0); }
+const ADV_TH = ['th_xmas_snow', 'th_xmas_tree', 'th_xmas_aurora', 'th_xmas_star'];
+const ADV_POOL = ['chest', 'chest', 'chest', 'chest', 'chest', 'chest', 'chest2', 'chest2', 'fz1', 'fz1', 'fz1', 'fz3', 'x2d', 'x2d', 'x2d', 'sh10', 'sh10', 'rr', 'dark', 'quote'];
+const ADV_EMO = { chest: '🎁', chest2: '🎁', fz1: '❄️', fz3: '❄️', x2d: '⚡', sh10: '💎', rr: '↻', dark: '🌑', quote: '💬' };
+function decNow() { const d = new Date(); return d.getMonth() === 11 ? { y: d.getFullYear(), d: d.getDate() } : null; }
+function adv() {
+const n = decNow(); if (!n) return null;
+if (!S.adv || typeof S.adv !== 'object' || S.adv.y !== n.y) { S.adv = { y: n.y, seed: 1 + Math.floor(Math.random() * 2147483000), open: {} }; save(); }
+if (!S.adv.open || typeof S.adv.open !== 'object') S.adv.open = {};
+return S.adv;
+}
+function advRng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+function advPlan(seed) {
+const r = advRng(seed), plan = Array(25).fill(null), pool = ADV_POOL.slice(), th = ADV_TH.slice(0, 3);
+const mix = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } };
+mix(pool); mix(th);
+[[1, 7], [8, 15], [16, 23]].forEach(([a, b], i) => { plan[a + Math.floor(r() * (b - a + 1))] = th[i]; });
+plan[24] = 'th_xmas_star';
+let k = 0; for (let d = 1; d <= 24; d++) if (!plan[d]) plan[d] = pool[k++];
+return plan;
+}
+function advDays() {
+if (!S.onboarded) return []; const a = adv(), n = decNow(); if (!a) return [];
+const out = []; for (let d = 1; d <= Math.min(24, n.d); d++) if (!a.open[d]) out.push(d); return out;
+}
+function advApply(id) {
+const lo = loot();
+if (id === 'chest' || id === 'chest2') { const n = id === 'chest' ? 1 : 2; lo.n += n; save(); return { id, k: 'chest', n, r: n > 1 ? 1 : 0 }; }
+if (id === 'sh10') { lo.sh += 10; save(); return { id, k: 'shards', n: 10, r: 0 }; }
+const x = LOOT.find(y => y.id === id);
+if (ADV_TH.includes(id)) { const res = { id, k: 'theme', r: x.r }; if (lo.it[id]) { res.dup = 12; lo.sh += 12; } else lo.it[id] = today(); save(); return res; }
+const res = lootApply(x, true); lo.open = Math.max(0, lo.open - 1); save(); return res;
+}
+const advTitle = res => res.k === 'chest' ? t(res.n > 1 ? 'adv.n.chest2' : 'adv.n.chest') : lootTitle(res);
+const advDesc = res => res.k === 'chest' ? t('adv.d.chest') : lootDesc(res);
+const advName = id => ADV_TH.includes(id) ? t('lt.n.theme', { name: lootName(id) }) : ({ chest: t('adv.n.chest'), chest2: t('adv.n.chest2'), sh10: t('lt.n.sh', { n: 10 }), fz1: t('lt.n.fz', { n: 1 }),
+fz3: t('lt.n.fz3', { n: 3 }), x2d: t('lt.n.x2d'), rr: t('lt.n.rr'), dark: t('lt.n.dark'), quote: t('lt.n.quote') }[id] || '🎁');
+const advIcon = id => ADV_TH.includes(id) ? themePreview(THEMES.find(th => th.id === LOOT_REAL[id][1]), 'adv') : `<span class="adv-emo">${ADV_EMO[id] || '🎁'}</span>`;
+function advCard() {
+const n = advDays().length; if (!n) return '';
+return `<button type="button" class="card loot-card adv-card" data-advopen><span class="adv-ico" aria-hidden="true">🎄</span><span class="loot-txt"><b>${esc(t(n > 1 ? 'adv.card.n' : 'adv.card.1', { n }))}</b><small>${esc(t('adv.card.d'))}</small></span><span class="btn small-btn">${esc(t('lt.open'))}</span></button>`;
+}
+function openAdvent() {
+if (!adv()) { toast(t('adv.over')); return; }
+S.tab = 'loot'; S.lootTab = 'adv'; saveUI(); closeSheet(); render(); window.scrollTo(0, 0);
+}
+function advPageHtml() {
+const a = adv(), n = decNow(), found = ADV_TH.filter(lootHas).length, left = advDays().length;
+return `<section class="card adv-page"><div class="row between"><h3 class="adv-h">🎄 ${esc(t('adv.t'))}</h3><span class="adv-found num">🎨 ${found}/4</span></div>
+      <p class="muted" style="margin:0">${esc(t('adv.d'))}</p>
+      ${left ? `<p class="adv-now">${esc(t(left > 1 ? 'adv.card.n' : 'adv.card.1', { n: left }))}</p>` : `<p class="adv-now done">${esc(t(Object.keys(a.open).length >= 24 ? 'adv.lt.end' : 'adv.lt.done'))}</p>`}
+      <div class="adv-grid">${Array.from({ length: 24 }, (_, i) => i + 1).map(d => {
+const op = a.open[d], ready = !op && (d <= n.d || creatorAll()), st = op ? 'open' : ready ? 'ready' : 'lock';
+return `<button type="button" class="adv-door ${st}${d === 24 ? ' d24' : ''}" data-adv="${d}" aria-label="${esc(t('adv.case', { d }))}">`
++ (op ? `${advIcon(op)}<small class="num">${d}</small>` : `<b class="num">${d}</b>${ready ? '' : '<i aria-hidden="true">🔒</i>'}`) + `</button>`; }).join('')}</div>
+      <p class="muted adv-foot">🎨 ${esc(t('adv.foot', { n: found }))}</p></section>`;
+}
+function bindAdvPage() {
+const a = adv(), n = decNow(); if (!a) return;
+view.querySelectorAll('[data-adv]').forEach(b => b.onclick = () => {
+const d = +b.dataset.adv;
+if (a.open[d]) { SFX.play('select'); toast(t('adv.was', { d, name: advName(a.open[d]) })); return; }
+if (d > n.d && !creatorAll()) { SFX.play('error'); toast(t('adv.wait', { d })); return; }
+advOpen(d);
 });
 }
+function advOpen(d) {
+const a = adv(); if (!a || a.open[d]) return;
+const id = advPlan(a.seed)[d], res = advApply(id), isTh = ADV_TH.includes(id) && !res.dup, real = isTh ? LOOT_REAL[id][1] : null;
+a.open[d] = id; save();
+openSheet(`<div class="adv-stage${res.r >= 2 ? ' big' : ''}" style="--rc:${RAR[res.r || 0]}"><div class="lt-burst" aria-hidden="true"></div>
+      <div class="adv-box"><span class="adv-door-face"><b class="num">${d}</b></span></div>
+      <div class="adv-reveal" hidden>${isTh ? themePreview(THEMES.find(th => th.id === real), 'adv-big') : `<span class="adv-emo big">${ADV_EMO[id] || '🎁'}</span>`}
+        <span class="lt-rar">${esc(isTh ? t('adv.th.rar', { r: t('lt.r' + res.r) }) : t('adv.case', { d }))}</span><b class="lt-name">${esc(advTitle(res))}</b><p class="lt-desc">${esc(isTh ? t('adv.th.d') : advDesc(res))}</p>
+        <div class="grid-2"><button type="button" class="btn subtle" id="advBack">🎄 ${esc(t('adv.back'))}</button>${isTh ? `<button type="button" class="btn" id="advEquip">${esc(t('adv.equip'))}</button>` : `<button type="button" class="btn" id="advOk">${esc(t('lt.ok'))}</button>`}</div></div></div>`, true);
+onSheetClose = render;
+SFX.play('charge');
+const stage = sheet.querySelector('.adv-stage');
+setTimeout(() => { if (!stage.isConnected) return; stage.classList.add('opened'); SFX.play(res.r >= 2 ? 'rankUp' : 'levelUp'); buzz(res.r >= 2 ? [40, 60, 40, 60, 120] : [30, 40, 60]); }, 950);
+setTimeout(() => {
+if (!stage.isConnected) return; stage.querySelector('.adv-reveal').hidden = false;
+$('#advBack').onclick = () => { SFX.play('select'); closeSheet(); };
+if ($('#advOk')) $('#advOk').onclick = () => { SFX.play('select'); closeSheet(); };
+if ($('#advEquip')) $('#advEquip').onclick = () => { S.skin = real; save(); SFX.play('equip'); toast(t('rw.equipped')); closeSheet(); render(); };
+}, 1450);
+}
+function noelGift(tries = 0) {
+if (S.giftNoel || !S.onboarded) return;
+if (!sheet.hidden || !welcomeEl.hidden) { if (tries < 40) setTimeout(() => noelGift(tries + 1), 2500); return; }
+S.giftNoel = today(); save();
+const th = THEMES.find(x => x.id === 'noel'), a = adv();
+SFX.play('rankUp'); buzz([30, 60, 30, 60, 90]);
+openSheet(`<div class="sheet-head"><h2>${esc(t('xg.t'))}</h2></div>
+      <div class="in-reward">${themePreview(th, 'adv-big')}<b>${esc(L(th, ''))}</b></div>
+      <p style="margin:0">${esc(t('xg.d'))}</p>
+      <button type="button" class="btn block" id="xgEquip">${esc(t('adv.equip'))}</button>
+      ${a ? `<button type="button" class="btn subtle block" id="xgAdv">🎄 ${esc(t('xg.adv'))}</button>` : ''}
+      <button type="button" class="btn subtle block" id="xgLater">${esc(t('in.later'))}</button>`, true);
+$('#xgEquip').onclick = () => { S.skin = 'noel'; save(); SFX.play('equip'); toast(t('rw.equipped')); closeSheet(); render(); };
+if ($('#xgAdv')) $('#xgAdv').onclick = () => { SFX.play('select'); openAdvent(); };
+$('#xgLater').onclick = () => { SFX.play('select'); closeSheet(); };
+}
+Object.assign(T.fr, {
+'lt.tab.chests': 'Coffres', 'lt.tab.adv': 'Calendrier', 'lt.tab.shards': 'Éclats', 'lt.tab.inv': 'Inventaire',
+'lt.sh.have': 'éclats', 'lt.sh.s1': 'Un coffre te donne un objet que tu as déjà ?', 'lt.sh.s2': 'Il se transforme en éclats (et tes gels en trop aussi).',
+'lt.sh.s3': 'Échange tes éclats ici contre l\'objet exclusif de ton choix.', 'lt.sh.cost': 'Prix', 'lt.sh.shop': 'Échanger mes éclats', 'lt.sh.can': '{n} à ta portée',
+'lt.sh.need': 'Encore {n} éclats pour ton premier échange.', 'lt.sh.all': 'Tu as déjà tous les objets exclusifs !', 'lt.sh.q': 'Échanger {n} éclats contre « {name} » ?',
+'lt.sh.tip': 'Tu peux échanger tes éclats !', 'lt.sh.tip.d': 'Tu en as {n} : choisis un objet exclusif.',
+'adv.t': 'Calendrier de l\'Avent', 'adv.short': 'Calendrier', 'adv.see': 'Voir', 'adv.back': 'Calendrier', 'adv.equip': 'Équiper le thème', 'rw.new': 'Nouveau',
+'adv.d': 'Une case à ouvrir chaque jour jusqu\'au 24 décembre. 4 thèmes de Noël exclusifs sont cachés dedans. Une case ratée se rattrape jusqu\'au 31.',
+'adv.foot': 'Thèmes de Noël trouvés : {n}/4', 'adv.case': 'Case n°{d}', 'adv.was': 'Case {d} : {name}', 'adv.wait': 'Patience : cette case s\'ouvre le {d} décembre.',
+'adv.n.chest': '+1 coffre', 'adv.n.chest2': '+2 coffres', 'adv.d.chest': 'Il t\'attend dans l\'onglet Butin.',
+'adv.th.rar': 'Thème de Noël · {r}', 'adv.th.d': 'Un thème exclusif du calendrier de l\'Avent. Tu le gardes pour toujours.',
+'adv.lock': 'Thème de Noël exclusif : il est caché dans le calendrier de l\'Avent.', 'adv.over': 'Le calendrier de l\'Avent est fermé. Rendez-vous en décembre !',
+'adv.card.1': 'Une case du calendrier de l\'Avent t\'attend', 'adv.card.n': '{n} cases du calendrier de l\'Avent t\'attendent', 'adv.card.d': 'Coffres, bonus, et peut-être un thème de Noël exclusif.',
+'adv.lt.done': 'Case du jour ouverte. La prochaine demain.', 'adv.lt.end': 'Toutes les cases sont ouvertes. Joyeux Noël !',
+'xg.t': '🎁 Cadeau de Noël', 'xg.d': 'Le thème Noël est offert à tout le monde : neige qui tombe, guirlande sur la montagne. Équipe-le maintenant, ou plus tard dans Profil › Thèmes.', 'xg.adv': 'Ouvrir le calendrier de l\'Avent'
+});
+Object.assign(T.en, {
+'lt.tab.chests': 'Chests', 'lt.tab.adv': 'Calendar', 'lt.tab.shards': 'Shards', 'lt.tab.inv': 'Inventory',
+'lt.sh.have': 'shards', 'lt.sh.s1': 'A chest gives you something you already own?', 'lt.sh.s2': 'It turns into shards (so do extra freezes).',
+'lt.sh.s3': 'Trade your shards here for the exclusive item of your choice.', 'lt.sh.cost': 'Price', 'lt.sh.shop': 'Trade my shards', 'lt.sh.can': '{n} within reach',
+'lt.sh.need': '{n} more shards for your first trade.', 'lt.sh.all': 'You already own every exclusive item!', 'lt.sh.q': 'Trade {n} shards for « {name} »?',
+'lt.sh.tip': 'You can trade your shards!', 'lt.sh.tip.d': 'You have {n}: pick an exclusive item.',
+'adv.t': 'Advent calendar', 'adv.short': 'Calendar', 'adv.see': 'See', 'adv.back': 'Calendar', 'adv.equip': 'Equip the theme', 'rw.new': 'New',
+'adv.d': 'One door to open every day until December 24. 4 exclusive Christmas themes are hidden inside. Missed a door? Catch up until the 31st.',
+'adv.foot': 'Christmas themes found: {n}/4', 'adv.case': 'Door {d}', 'adv.was': 'Door {d}: {name}', 'adv.wait': 'Patience: this door opens on December {d}.',
+'adv.n.chest': '+1 chest', 'adv.n.chest2': '+2 chests', 'adv.d.chest': 'It\'s waiting in the Loot tab.',
+'adv.th.rar': 'Christmas theme · {r}', 'adv.th.d': 'An exclusive Advent calendar theme. It\'s yours forever.',
+'adv.lock': 'Exclusive Christmas theme: it\'s hidden in the Advent calendar.', 'adv.over': 'The Advent calendar is closed. See you in December!',
+'adv.card.1': 'An Advent calendar door is waiting', 'adv.card.n': '{n} Advent calendar doors are waiting', 'adv.card.d': 'Chests, boosts, and maybe an exclusive Christmas theme.',
+'adv.lt.done': 'Today\'s door is open. Next one tomorrow.', 'adv.lt.end': 'All doors are open. Merry Christmas!',
+'xg.t': '🎁 Christmas gift', 'xg.d': 'The Christmas theme is free for everyone: falling snow, lights on the mountain. Equip it now, or later in Profile › Themes.', 'xg.adv': 'Open the Advent calendar'
+});
 Object.assign(T.fr, {
 'lt.title': 'Butin', 'lt.open': 'Ouvrir', 'lt.card.1': 'Un coffre t\'attend', 'lt.card.n': '{n} coffres t\'attendent', 'lt.card.d': 'Gagné en montant de niveau. Qu\'y a-t-il dedans ?',
 'lt.lock': 'Se trouve dans les coffres (un coffre à chaque niveau gagné).', 'lt.short': 'Butin', 'lt.x2.on': 'XP x2 sur les quêtes du jour · encore {h} h',
@@ -4939,6 +5163,10 @@ Object.assign(T.en, {
 'bk.d.old': 'Last backup on {d}. Make a new one to keep your latest progress.', 'bk.go': 'Back up', 'bk.ok': 'Backup downloaded 💾'
 });
 const NEWS = {
+'1.9.0': {
+fr: ['🎄 Le calendrier de l\'Avent est ouvert : une case à ouvrir chaque jour jusqu\'au 24 décembre (Aujourd\'hui et Butin)', '🎨 4 thèmes de Noël exclusifs cachés dans le calendrier : Nuit enneigée, Sapin enchanté, Aurore de Noël et le légendaire Étoile du Nord', '🎁 Le thème Noël est offert à tout le monde : neige qui tombe, guirlande sur la montagne, étoile au sommet', '📦 Dans les autres cases : coffres, gels de série, XP x2, éclats et surprises', '💪 Chaque jour, une quête de sport et deux quêtes de développement personnel (douche froide, lecture, discipline…)', '📊 Coffre : budget par semaine ou par mois, au choix'],
+en: ['🎄 The Advent calendar is open: one door to open every day until December 24 (Today and Loot)', '🎨 4 exclusive Christmas themes hidden in the calendar: Snowy Night, Enchanted Tree, Christmas Aurora and the legendary North Star', '🎁 The Christmas theme is free for everyone: falling snow, lights on the mountain, a star on the summit', '📦 In the other doors: chests, streak freezes, 2x XP, shards and surprises', '💪 Every day, one sport quest and two personal growth quests (cold shower, reading, discipline…)', '📊 Vault: weekly or monthly budget, your choice']
+},
 '1.8.0': {
 fr: ['🎁 Un coffre gratuit chaque jour dans l\'onglet Butin (surtout des objets communs, parfois un rare)', '🎨 10 nouveaux thèmes exclusifs dans les coffres : Glace noire, Temple de jade, Orage violet, Crépuscule rose, Forêt noire, Nébuleuse, Lame de lune, Tempête d\'éclairs, et deux légendaires : Sommet doré et Empereur céleste', '🧿 4 avatars exclusifs dans les coffres (Œil du Système, Portail, Ailes, Nova) : tout le monde les voit à côté de ton pseudo dans le classement', '📈 Monter de niveau est plus dur : chaque niveau demande plus d\'XP (tu gardes ton niveau actuel et ton avancée)', '🏆 Le classement affiche ton vrai niveau', '🤖 Ton rival du Système (un bot, pas un vrai joueur) dans l\'onglet Classement : bats-le avant dimanche minuit pour gagner un coffre', '🤝 Un coffre pour toi à chaque nouvel ami (10 max) : partage ton code ami', '👟 Compteur de pas : il continue quand tu changes d\'onglet et repart tout seul quand tu rouvres l\'appli'],
 en: ['🎁 A free chest every day in the Loot tab (mostly common items, sometimes a rare one)', '🎨 10 new exclusive themes in chests: Black Ice, Jade Temple, Violet Storm, Pink Dusk, Black Forest, Nebula, Moon Blade, Thunderstorm, and two legendaries: Golden Summit and Celestial Emperor', '🧿 4 exclusive avatars in chests (Eye of the System, Gate, Wings, Nova): everyone sees them next to your username in the ranking', '📈 Levelling up is harder: each level takes more XP (you keep your current level and progress)', '🏆 The ranking shows your real level', '🤖 Your System rival (a bot, not a real player) in the Ranking tab: beat it before Sunday midnight to win a chest', '🤝 A chest for you for every new friend (10 max): share your friend code', '👟 Step counter: it keeps going when you switch tabs and restarts by itself when you reopen the app']
@@ -5140,6 +5368,7 @@ if (!S.cap2) { S.cap2 = S.onboarded ? dkey(addDays(new Date(), 1)) : today(); sa
 if (S.onboarded) lootTick();
 if (S.onboarded && standalone() && !S.installed) { S.installed = today(); save(); setTimeout(installReward, 2600); }
 checkBadges(); render();
+if (S.onboarded && !S.giftNoel) setTimeout(noelGift, 1800);
 try { pedResume(); } catch (e) {  }
 if (S.onboarded && navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {  });
 checkLevelUp(ppStats(), 900);
