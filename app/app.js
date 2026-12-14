@@ -310,22 +310,128 @@ const BADGES = [
 { id: 'dungeon', i: '⚔️' }, { id: 'dungeon5', i: '🐉' }, { id: 'q200', i: '🏅' }, { id: 'streak100', i: '💯' }, { id: 'run42', i: '🏁' },
 { id: 'steps1m', i: '🌍' }, { id: 'redeem', i: '🕊️' }, { id: 'raise', i: '🚀' }, { id: 'exam1', i: '📝' }, { id: 'piggy', i: '🐷' }, { id: 'funded', i: '🎁' }, { id: 'resist', i: '🧊' }, { id: 'budgetok', i: '📊' }, { id: 'graduate', i: '🎓' }
 ];
-const QUOTES = {
-fr: ['Le sommet ne se gagne pas en un jour : il se gagne chaque jour.', 'Chaque case cochée est une marche de plus vers le haut.', 'Personne ne voit l\'entraînement. Tout le monde voit le résultat.',
-'Tu n\'as pas besoin d\'être prêt. Tu as besoin de commencer.', 'Un mauvais jour n\'efface pas dix bons jours. Repars.', 'Compare-toi à celui que tu étais hier, pas aux autres.',
-'Lent, c\'est toujours plus rapide qu\'arrêté.', 'Les excuses ne font pas monter de niveau.', 'Le premier pas est le plus dur. Le deuxième est déjà plus facile.',
-'Garde ta série en vie. Même petite, elle compte.', 'Chaque sommet a été atteint par quelqu\'un qui a refusé de faire demi-tour.', 'Fatigué, c\'est normal. Abandonner, c\'est un choix.',
-'Ton futur toi te regarde. Donne-lui une raison d\'être fier.', 'Aujourd\'hui compte. Pas demain, pas lundi : aujourd\'hui.', 'Le niveau 100 se construit un niveau à la fois.',
-'Moins d\'écran, plus d\'élan.', 'Si c\'était facile, tout le monde serait au sommet.', 'Les petits progrès restent des progrès.',
-'Bouge, même un peu. Le corps suit, la tête aussi.', 'Vise le sommet, savoure chaque marche.'],
-en: ['The summit isn\'t won in a day. It\'s won every day.', 'Every box you tick is one more step up.', 'No one sees the training. Everyone sees the result.',
-'You don\'t need to be ready. You need to start.', 'One bad day doesn\'t erase ten good ones. Go again.', 'Compare yourself to who you were yesterday, not to others.',
-'Slow is still faster than stopped.', 'Excuses don\'t level you up.', 'The first step is the hardest. The second is already easier.',
-'Keep your streak alive. Even a small one counts.', 'Every summit was reached by someone who refused to turn back.', 'Tired is normal. Quitting is a choice.',
-'Your future self is watching. Give them a reason to be proud.', 'Today counts. Not tomorrow, not Monday: today.', 'Level 100 is built one level at a time.',
-'Less screen, more drive.', 'If it were easy, everyone would be at the top.', 'Small progress is still progress.',
-'Move, even a little. Your body follows, and so does your mind.', 'Aim for the summit, enjoy every step.']
-};
+const QUOTES = [
+['Le sommet ne se gagne pas en un jour : il se gagne chaque jour.', 'The summit isn\'t won in a day. It\'s won every day.'],
+['Chaque case cochée est une marche de plus vers le haut.', 'Every box you tick is one more step up.'],
+['Personne ne voit l\'entraînement. Tout le monde voit le résultat.', 'No one sees the training. Everyone sees the result.'],
+['Tu n\'as pas besoin d\'être prêt. Tu as besoin de commencer.', 'You don\'t need to be ready. You need to start.'],
+['Un mauvais jour n\'efface pas dix bons jours. Repars.', 'One bad day doesn\'t erase ten good ones. Go again.'],
+['Compare-toi à celui que tu étais hier, pas aux autres.', 'Compare yourself to who you were yesterday, not to others.'],
+['Lent, c\'est toujours plus rapide qu\'arrêté.', 'Slow is still faster than stopped.'],
+['Les excuses ne font pas monter de niveau.', 'Excuses don\'t level you up.'],
+['Le premier pas est le plus dur. Le deuxième est déjà plus facile.', 'The first step is the hardest. The second is already easier.'],
+['Garde ta série en vie. Même petite, elle compte.', 'Keep your streak alive. Even a small one counts.'],
+['Chaque sommet a été atteint par quelqu\'un qui a refusé de faire demi-tour.', 'Every summit was reached by someone who refused to turn back.'],
+['Fatigué, c\'est normal. Abandonner, c\'est un choix.', 'Tired is normal. Quitting is a choice.'],
+['Ton futur toi te regarde. Donne-lui une raison d\'être fier.', 'Your future self is watching. Give them a reason to be proud.'],
+['Aujourd\'hui compte. Pas demain, pas lundi : aujourd\'hui.', 'Today counts. Not tomorrow, not Monday: today.'],
+['Le niveau 100 se construit un niveau à la fois.', 'Level 100 is built one level at a time.'],
+['Moins d\'écran, plus d\'élan.', 'Less screen, more drive.'],
+['Si c\'était facile, tout le monde serait au sommet.', 'If it were easy, everyone would be at the top.'],
+['Les petits progrès restent des progrès.', 'Small progress is still progress.'],
+['Bouge, même un peu. Le corps suit, la tête aussi.', 'Move, even a little. Your body follows, and so does your mind.'],
+['Vise le sommet, savoure chaque marche.', 'Aim for the summit, enjoy every step.'],
+['Fais-le fatigué. Fais-le sans envie. Mais fais-le.', 'Do it tired. Do it unmotivated. But do it.'],
+['La motivation te fait démarrer. L\'habitude te fait continuer.', 'Motivation gets you started. Habit keeps you going.'],
+['Dix minutes aujourd\'hui valent mieux qu\'une heure « un jour ».', 'Ten minutes today beat an hour "someday".'],
+['Ton téléphone peut attendre. Tes rêves, beaucoup moins.', 'Your phone can wait. Your dreams, not so much.'],
+['Chaque grand sommet commence au camp de base.', 'Every great summit starts at base camp.'],
+['Un échec, c\'est une info, pas un verdict.', 'A failure is information, not a verdict.'],
+['Dors bien ce soir : ton cerveau range tout ce que tu as appris.', 'Sleep well tonight: your brain files away everything you learned.'],
+['Ce que tu fais quand personne ne regarde, c\'est ça ton vrai niveau.', 'What you do when no one is watching is your real level.'],
+['Une série de 3 jours vaut mieux qu\'un seul jour parfait.', 'A 3-day streak beats a single perfect day.'],
+['Ton corps entend tout ce que ta tête lui dit. Parle-lui bien.', 'Your body hears everything your mind says. Speak kindly to it.'],
+['Chaque pièce gardée aujourd\'hui, c\'est un peu de liberté pour demain.', 'Every coin you keep today is a little freedom for tomorrow.'],
+['Ce n\'est pas le temps qui manque. C\'est le scroll qui le mange.', 'It\'s not time you lack. It\'s the scrolling that eats it.'],
+['Mets tes baskets. La motivation arrivera en chemin.', 'Put your shoes on. Motivation will show up on the way.'],
+['Un petit pas chaque jour, et dans un an tu ne te reconnaîtras plus.', 'One small step a day, and in a year you won\'t recognize yourself.'],
+['Ne casse pas ta série : une seule case suffit aujourd\'hui.', 'Don\'t break your streak: one box is all it takes today.'],
+['Tous les héros de jeux vidéo commencent au niveau 1.', 'Every video game hero starts at level 1.'],
+['Tu progresses même les jours où tu ne le vois pas.', 'You\'re improving even on days you can\'t see it.'],
+['Respire. Pense à la prochaine marche, pas à tout l\'escalier.', 'Breathe. Think about the next step, not the whole staircase.'],
+['Un verre d\'eau, c\'est déjà prendre soin de toi.', 'A glass of water is already taking care of yourself.'],
+['Dire non à une envie, c\'est dire oui à ton objectif.', 'Saying no to an urge is saying yes to your goal.'],
+['Révise un peu chaque jour, et l\'examen te fera beaucoup moins peur.', 'Revise a little every day, and the exam will scare you a lot less.'],
+['La discipline, c\'est se faire une promesse et la tenir.', 'Discipline is making yourself a promise and keeping it.'],
+['Personne ne grimpera ta montagne à ta place.', 'No one will climb your mountain for you.'],
+['Pas besoin de matériel pour commencer : des pompes, ça se fait partout.', 'You don\'t need gear to start: push-ups work anywhere.'],
+['Chaque quête finie est la preuve que tu en es capable.', 'Every quest you finish is proof that you can.'],
+['Tomber, tout le monde sait faire. Se relever, c\'est ça qui te fait monter.', 'Anyone can fall. Getting back up is what makes you climb.'],
+['Une heure de moins sur les réseaux, c\'est une heure de plus pour toi.', 'One hour less on social media is one more hour for you.'],
+['Les champions s\'entraînent aussi les jours de pluie.', 'Champions train on rainy days too.'],
+['Le vent peut changer. Ton cap, lui, reste le même.', 'The wind can change. Your course stays the same.'],
+['Apprendre, c\'est monter de niveau dans la vraie vie.', 'Learning is leveling up in real life.'],
+['Sois patient avec tes résultats, jamais avec tes efforts.', 'Be patient with your results, never with your effort.'],
+['Les jours sans envie comptent double.', 'Days without motivation count double.'],
+['Ton calme est une force, pas une faiblesse.', 'Your calm is a strength, not a weakness.'],
+['Écris ton objectif. Ce qui est écrit devient plus réel.', 'Write your goal down. What\'s written becomes more real.'],
+['Attends 48 h avant d\'acheter : si tu le veux encore, c\'est que c\'est vrai.', 'Wait 48 hours before buying: if you still want it, it\'s real.'],
+['Ce soir, pose ton téléphone loin du lit. Demain, tu te remercieras.', 'Tonight, leave your phone far from your bed. Tomorrow, you\'ll thank yourself.'],
+['Pas de raccourci vers le sommet. Mais chaque pas te rapproche.', 'There\'s no shortcut to the summit. But every step brings you closer.'],
+['Le Système t\'observe. Montre-lui de quoi tu es capable.', 'The System is watching. Show it what you\'re capable of.'],
+['Ton niveau d\'aujourd\'hui n\'est pas ta limite.', 'Today\'s level isn\'t your limit.'],
+['Un livre de plus, c\'est un monde de plus dans ta tête.', 'One more book is one more world in your head.'],
+['Le confort n\'a jamais fait grandir personne. Sors-en un peu.', 'Comfort never helped anyone grow. Step out of it a little.'],
+['Bois, bouge, dors : la base de tout le reste.', 'Drink, move, sleep: the base of everything else.'],
+['Finis ce que tu commences, même les petites choses.', 'Finish what you start, even the small things.'],
+['Chaque matin, une nouvelle partie commence.', 'Every morning, a new game begins.'],
+['Tu n\'es pas en retard. Tu avances à ton rythme.', 'You\'re not behind. You\'re moving at your own pace.'],
+['On grimpe en regardant devant, pas en bas.', 'You climb by looking ahead, not down.'],
+['Fais aujourd\'hui ce que les autres remettent à demain.', 'Do today what others put off until tomorrow.'],
+['Une bonne habitude chasse une mauvaise. Commence par une seule.', 'A good habit pushes out a bad one. Start with just one.'],
+['Le stress baisse quand tu passes à l\'action.', 'Stress drops when you take action.'],
+['Ton futur se construit pendant tes journées ordinaires.', 'Your future is built on ordinary days.'],
+['Personne n\'est né discipliné. Ça s\'entraîne, comme un muscle.', 'No one is born disciplined. It\'s trained, like a muscle.'],
+['Une vidéo de moins, une page de plus.', 'One video less, one page more.'],
+['Sois fier du chemin, pas seulement de l\'arrivée.', 'Be proud of the journey, not just the finish line.'],
+['Le talent aide. La régularité gagne.', 'Talent helps. Consistency wins.'],
+['Prends soin de ta tête autant que de ton corps.', 'Take care of your mind as much as your body.'],
+['Entoure-toi de gens qui te tirent vers le haut.', 'Surround yourself with people who lift you up.'],
+['Dis merci aujourd\'hui. Ça ne coûte rien et ça change beaucoup.', 'Say thank you today. It costs nothing and changes a lot.'],
+['Te coucher une heure plus tôt, c\'est gagner ta journée de demain.', 'Going to bed an hour earlier wins you tomorrow.'],
+['Le plus fort, ce n\'est pas le plus rapide. C\'est celui qui continue.', 'The strongest isn\'t the fastest. It\'s the one who keeps going.'],
+['Ton cerveau est un muscle : fais-le travailler.', 'Your brain is a muscle: give it a workout.'],
+['Chaque XP compte, même la plus petite.', 'Every XP counts, even the smallest.'],
+['La meilleure version de toi est déjà en route.', 'The best version of you is already on its way.'],
+['Une mauvaise note ne résume pas ton année.', 'One bad grade doesn\'t sum up your year.'],
+['Avant chaque choix, demande-toi : « Est-ce que ça me rapproche du sommet ? »', 'Before each choice, ask yourself: "Does this bring me closer to the summit?"'],
+['Moins de bruit, plus de focus.', 'Less noise, more focus.'],
+['Range ta chambre, et ta tête suivra.', 'Tidy your room, and your mind will follow.'],
+['Ta journée n\'est pas ratée tant qu\'il reste une quête à faire.', 'Your day isn\'t lost while there\'s still a quest to do.'],
+['Les vrais progrès font rarement du bruit.', 'Real progress rarely makes noise.'],
+['Avoir peur, c\'est normal. Y aller quand même, c\'est ça le courage.', 'Being scared is normal. Going anyway is courage.'],
+['Ton objectif mérite mieux que « plus tard ».', 'Your goal deserves better than "later".'],
+['Respecte ton corps : c\'est lui qui te portera jusqu\'au sommet.', 'Respect your body: it\'s what will carry you to the top.'],
+['Économiser, c\'est s\'offrir un futur.', 'Saving is buying yourself a future.'],
+['N\'attends pas le bon moment. Fais de ce moment le bon.', 'Don\'t wait for the right moment. Make this moment the right one.'],
+['Un effort de plus qu\'hier. C\'est tout ce qu\'on te demande.', 'One more effort than yesterday. That\'s all it takes.'],
+['Ce que tu répètes chaque jour, tu finis par le devenir.', 'What you repeat every day, you end up becoming.'],
+['La vue d\'en haut est plus belle quand tu l\'as méritée.', 'The view from the top is better when you\'ve earned it.'],
+['Ton rang ne se donne pas. Il se mérite.', 'Your rank isn\'t given. It\'s earned.'],
+['Même le pire donjon se termine étage par étage.', 'Even the worst dungeon is cleared floor by floor.'],
+['Apprends à aimer l\'effort. Les résultats suivront.', 'Learn to love the effort. Results will follow.'],
+['Une erreur comprise vaut mieux qu\'une réponse copiée.', 'A mistake you understand beats a copied answer.'],
+['Plus tu bouges, plus tu as d\'énergie.', 'The more you move, the more energy you have.'],
+['Fais une pause si tu veux. Mais n\'abandonne pas.', 'Take a break if you need to. But don\'t quit.'],
+['Ton temps est ton trésor. Dépense-le bien.', 'Your time is your treasure. Spend it well.'],
+['Sois gentil : chacun grimpe sa propre montagne.', 'Be kind: everyone is climbing their own mountain.'],
+['Les petites victoires préparent les grandes.', 'Small wins prepare the big ones.'],
+['Le temps passé à progresser n\'est jamais perdu.', 'Time spent getting better is never wasted.'],
+['Le vrai repos, c\'est loin des écrans.', 'Real rest happens away from screens.'],
+['Ce soir, note trois choses positives de ta journée.', 'Tonight, write down three good things about your day.'],
+['Les excuses sont lourdes. Laisse-les au camp de base.', 'Excuses are heavy. Leave them at base camp.'],
+['Monter de niveau, ça commence en sortant du lit.', 'Leveling up starts with getting out of bed.'],
+['Plus tu montes, plus l\'air est pur. Continue.', 'The higher you go, the clearer the air. Keep going.'],
+['Le boss final, c\'est la flemme. Et tu peux le battre.', 'The final boss is laziness. And you can beat it.'],
+['Une quête à la fois. Un jour à la fois.', 'One quest at a time. One day at a time.'],
+['La fierté de demain se gagne avec l\'effort d\'aujourd\'hui.', 'Tomorrow\'s pride is earned with today\'s effort.'],
+['Ton histoire n\'est pas écrite. C\'est toi qui tiens le stylo.', 'Your story isn\'t written yet. You\'re holding the pen.'],
+['Grimpe pour toi, pas pour les likes.', 'Climb for yourself, not for the likes.'],
+['Un objectif clair vaut mieux que dix envies floues.', 'One clear goal beats ten vague wishes.'],
+['Tes efforts d\'aujourd\'hui sont les souvenirs dont tu seras fier.', 'Today\'s efforts are the memories you\'ll be proud of.'],
+['Le plus beau trophée, c\'est la personne que tu deviens.', 'The best trophy is the person you\'re becoming.'],
+['Prêt pour la suite ? Le sommet t\'attend.', 'Ready for what\'s next? The summit is waiting.']
+];
 const fresh = () => ({ v: 1, lang: (navigator.language || 'fr').toLowerCase().startsWith('fr') ? 'fr' : 'en', name: '', avatar: 'initials', photo: '', frame: 'none', skin: 'glacier', interests: [], goals: [], runs: [], badges: {}, activity: {}, onboarded: false, tab: 'today', profTab: 'themes' });
 function migrate(s) {
 if (!s.skin) s.skin = { emerald: 'emerald', violet: 'amethyst', gold: 'gold', ember: 'ember' }[s.accent] || (s.theme === 'light' ? 'snow' : 'glacier');
@@ -685,7 +791,7 @@ sc.insertAdjacentHTML('beforeend', '<div class="bg-xmas"><i class="snow s1"></i>
 document.body.insertAdjacentHTML('beforeend', '<div class="xm-front" aria-hidden="true"><i class="snow f1"></i></div>');
 const tb = document.querySelector('.topbar');
 if (tb) {
-const B = [[2.5, 30, 21, 1, 0], [8.5, 10, 14, 2, .5], [91.5, 12, 15, 3, .9], [97.5, 36, 20, 1, .3]];
+const B = [[1.5, 24, 21, 1, 0], [8.5, 10, 14, 2, .5], [91.5, 12, 15, 3, .9], [97.5, 36, 20, 1, .3]];
 tb.insertAdjacentHTML('beforeend', '<div class="xm-hang" aria-hidden="true"><i class="xm-wire"></i>' + B.map(([x, l, sz, c, dl]) => `<span class="xm-b" style="left:${x}%;--l:${l}px;--s:${sz}px;--c:var(--orn${c});animation-delay:-${dl}s"><i></i></span>`).join('') + '</div>');
 }
 const P = [[0, 126], [42, 108], [86, 122], [132, 92], [168, 110], [214, 80], [252, 104], [296, 94], [340, 116], [400, 100]], C = ['#ff3b4e', '#ffd36b', '#3ee07a', '#5cb6ff'];
@@ -1206,16 +1312,16 @@ return `<article class="card run-card">
       <button type="button" class="btn block" data-run>${esc(t('run.start'))}</button></article>`;
 }
 const quoteCard = () => {
-const q = QUOTES[S.lang] || QUOTES.fr, i = Math.floor(parseKey(today()).getTime() / 86400000) % q.length;
-const [o, c] = S.lang === 'fr' ? ['« ', ' »'] : ['“', '”'];
-return `<section class="card quote"><span class="section-title" style="margin:0">${esc(t('quote.t'))}</span><p>${o}${esc(q[i])}${c}</p></section>`;
+const en = S.lang === 'en', i = Math.floor(parseKey(today()).getTime() / 86400000) % QUOTES.length;
+const [o, c] = en ? ['“', '”'] : ['« ', ' »'];
+return `<section class="card quote"><span class="section-title" style="margin:0">${esc(t('quote.t'))}</span><p>${o}${esc(QUOTES[i][en ? 1 : 0])}${c}</p></section>`;
 };
 function renderToday() {
 const top = heroHtml() + betaCard() + newsCard() + advCard() + dangerCard() + urgentCard() + questsHtml() + lootCards();
 const hub = dungeonRow() + weeklyRow() + examRow();
 const tips = guideTip() || installCard() || backupCard();
 const tail = (hub ? `<h2 class="section-title">${esc(t('hub.title'))}</h2><div class="hub">${hub}</div>` : '')
-+ `<h2 class="section-title">${esc(t('today.progress'))}</h2>${reportCard()}`
++ `<h2 class="section-title">${esc(t('today.progress'))}</h2>${reportCard()}${quoteCard()}`
 + (tips ? `<div class="tips">${tips}</div>` : '');
 if (!S.goals.length) {
 view.innerHTML = top + (suggestions().length
@@ -4599,27 +4705,28 @@ if (res.dup) return t(res.k === 'freeze' ? 'lt.d.fzfull' : 'lt.dup', { n: res.du
 if (res.k === 'quote') return t('lt.' + res.q);
 return t('lt.d.' + res.k, { s: loot().sh, n: fz().n });
 }
-const chestSvg = s => `<svg class="chest-svg" viewBox="6 8 90 90" width="${s}" height="${s}" aria-hidden="true">
+let chestSeq = 0;
+const chestSvg = s => { const u = 'pmc' + (++chestSeq); return `<svg class="chest-svg" viewBox="6 8 90 90" width="${s}" height="${s}" aria-hidden="true">
     <defs>
-      <linearGradient id="pmcF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7448ec"/><stop offset=".55" stop-color="#4a22b8"/><stop offset="1" stop-color="#240d66"/></linearGradient>
-      <linearGradient id="pmcS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b1a92"/><stop offset="1" stop-color="#170845"/></linearGradient>
-      <linearGradient id="pmcL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a30cf"/><stop offset=".22" stop-color="#9a78ff"/><stop offset=".5" stop-color="#6a3ff0"/><stop offset="1" stop-color="#2e137e"/></linearGradient>
-      <linearGradient id="pmcC" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4c25b0"/><stop offset="1" stop-color="#1d0b55"/></linearGradient>
-      <linearGradient id="pmcG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d6"/><stop offset=".45" stop-color="#ffd36b"/><stop offset="1" stop-color="#b9780e"/></linearGradient>
-      <linearGradient id="pmcGs" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e0a630"/><stop offset="1" stop-color="#7a4a06"/></linearGradient>
-      <linearGradient id="pmcIn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--rc,#ffd36b)"/><stop offset="1" stop-color="#fff8e1"/></linearGradient>
-      <radialGradient id="pmcGl" cx=".5" cy="1" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".35" style="stop-color:var(--rc,#ffd36b)" stop-opacity=".7"/><stop offset="1" style="stop-color:var(--rc,#ffd36b)" stop-opacity="0"/></radialGradient>
+      <linearGradient id="${u}F" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7448ec"/><stop offset=".55" stop-color="#4a22b8"/><stop offset="1" stop-color="#240d66"/></linearGradient>
+      <linearGradient id="${u}S" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b1a92"/><stop offset="1" stop-color="#170845"/></linearGradient>
+      <linearGradient id="${u}L" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a30cf"/><stop offset=".22" stop-color="#9a78ff"/><stop offset=".5" stop-color="#6a3ff0"/><stop offset="1" stop-color="#2e137e"/></linearGradient>
+      <linearGradient id="${u}C" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4c25b0"/><stop offset="1" stop-color="#1d0b55"/></linearGradient>
+      <linearGradient id="${u}G" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d6"/><stop offset=".45" stop-color="#ffd36b"/><stop offset="1" stop-color="#b9780e"/></linearGradient>
+      <linearGradient id="${u}Gs" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e0a630"/><stop offset="1" stop-color="#7a4a06"/></linearGradient>
+      <linearGradient id="${u}In" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--rc,#ffd36b)"/><stop offset="1" stop-color="#fff8e1"/></linearGradient>
+      <radialGradient id="${u}Gl" cx=".5" cy="1" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".35" style="stop-color:var(--rc,#ffd36b)" stop-opacity=".7"/><stop offset="1" style="stop-color:var(--rc,#ffd36b)" stop-opacity="0"/></radialGradient>
     </defs>
     <ellipse cx="52" cy="90" rx="41" ry="5.5" fill="#000" opacity=".35"/>
-    <path d="M16 54H74L86 47H28Z" fill="url(#pmcIn)"/>
-    <ellipse class="glow" cx="50" cy="40" rx="40" ry="26" fill="url(#pmcGl)"/>
+    <path d="M16 54H74L86 47H28Z" fill="url(#${u}In)"/>
+    <ellipse class="glow" cx="50" cy="40" rx="40" ry="26" fill="url(#${u}Gl)"/>
     <g stroke="#14063a" stroke-width="1.4" stroke-linejoin="round">
-      <path d="M74 54L88 46V80L74 88Z" fill="url(#pmcS)"/>
-      <rect x="14" y="54" width="60" height="34" fill="url(#pmcF)"/>
-      <path d="M74 54L88 46V50L74 58ZM74 84L88 76V80L74 88Z" fill="url(#pmcGs)"/>
-      <path d="M14 54H74V58H14ZM14 84H74V88H14Z" fill="url(#pmcG)"/>
-      <path d="M20 58h6v26h-6zM62 58h6v26h-6z" fill="url(#pmcG)"/>
-      <path d="M38 57h12v12a3 3 0 0 1-3 3h-6a3 3 0 0 1-3-3z" fill="url(#pmcG)"/>
+      <path d="M74 54L88 46V80L74 88Z" fill="url(#${u}S)"/>
+      <rect x="14" y="54" width="60" height="34" fill="url(#${u}F)"/>
+      <path d="M74 54L88 46V50L74 58ZM74 84L88 76V80L74 88Z" fill="url(#${u}Gs)"/>
+      <path d="M14 54H74V58H14ZM14 84H74V88H14Z" fill="url(#${u}G)"/>
+      <path d="M20 58h6v26h-6zM62 58h6v26h-6z" fill="url(#${u}G)"/>
+      <path d="M38 57h12v12a3 3 0 0 1-3 3h-6a3 3 0 0 1-3-3z" fill="url(#${u}G)"/>
     </g>
     <path d="M26 67H38M50 67H62M26 77H62M14 71H20M68 71H74M74 67L88 59M74 77L88 69" stroke="#1a0848" stroke-width="1" opacity=".7"/>
     <path d="M15 59.2H73M21 59v24" stroke="#fff" stroke-width=".8" opacity=".35"/>
@@ -4627,17 +4734,17 @@ const chestSvg = s => `<svg class="chest-svg" viewBox="6 8 90 90" width="${s}" h
     <g fill="#fff3c4"><circle cx="23" cy="62" r="1.1"/><circle cx="23" cy="80" r="1.1"/><circle cx="65" cy="62" r="1.1"/><circle cx="65" cy="80" r="1.1"/></g>
     <g class="lid">
       <g stroke="#14063a" stroke-width="1.4" stroke-linejoin="round">
-        <path d="M74 54C74 40 78 30 83 28C87 30 89 38 88 46Z" fill="url(#pmcC)"/>
-        <path d="M14 54C13 40 17 30 23 28H83C78 30 74 40 74 54Z" fill="url(#pmcL)"/>
-        <path d="M74 54C74 40 78 30 83 28C87 30 89 38 88 46" fill="none" stroke="url(#pmcGs)" stroke-width="2.6"/>
-        <path d="M14 50H74V54H14Z" fill="url(#pmcG)"/>
-        <path d="M20 54C19 40 23 30 29 28L35 28C29 30 25 40 26 54Z" fill="url(#pmcG)"/><path d="M62 54C61 40 65 30 71 28L77 28C71 30 67 40 68 54Z" fill="url(#pmcG)"/>
-        <path d="M40.5 46h7v9a3.5 3.5 0 0 1-7 0z" fill="url(#pmcG)"/>
+        <path d="M74 54C74 40 78 30 83 28C87 30 89 38 88 46Z" fill="url(#${u}C)"/>
+        <path d="M14 54C13 40 17 30 23 28H83C78 30 74 40 74 54Z" fill="url(#${u}L)"/>
+        <path d="M74 54C74 40 78 30 83 28C87 30 89 38 88 46" fill="none" stroke="url(#${u}Gs)" stroke-width="2.6"/>
+        <path d="M14 50H74V54H14Z" fill="url(#${u}G)"/>
+        <path d="M20 54C19 40 23 30 29 28L35 28C29 30 25 40 26 54Z" fill="url(#${u}G)"/><path d="M62 54C61 40 65 30 71 28L77 28C71 30 67 40 68 54Z" fill="url(#${u}G)"/>
+        <path d="M40.5 46h7v9a3.5 3.5 0 0 1-7 0z" fill="url(#${u}G)"/>
       </g>
       <path d="M14.4 44H74.4M16 36H76" stroke="#1a0848" stroke-width="1" opacity=".55"/>
       <path d="M19 33C21 30 22 29 24 29H81C80 30 79 31.5 78.5 33Z" fill="#fff" opacity=".22"/>
       <circle cx="44" cy="54" r="1.3" fill="#14063a"/>
-    </g></svg>`;
+    </g></svg>`; };
 function darkNow() {
 const lo = loot();
 if (!lo.dq && lo.dqn > 0 && lo.dqDone !== today()) { lo.dqn--; lo.dq = { i: 1 + Math.floor(Math.random() * DARK_N), got: today() }; save(); }
